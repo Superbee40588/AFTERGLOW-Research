@@ -23,13 +23,18 @@ used for this track; all results come from instruction-level inspection.
 
 - **19 character devices** with a real kqueue filter were audited across
   their open, filter, close, private-data destructor and detach paths.
-- Results: **18 safe, 1 suspicious, 0 confirmed defects.**
-- The suspicious device has an open-failure path that frees private data
-  while a descriptor still references it, producing a bounded
-  write-after-free at close. No user-controlled way to force that failure was
-  established, and the possible double free depends on a cross-thread
-  reallocation that was not demonstrated. A separate attach-vs-destructor
-  race is reachable in principle but not demonstrated.
+- Results: **18 safe, 1 confirmed static defect, 1 suspicious, 0 runtime-confirmed
+  defects.**
+- The confirmed-static defect is an attach-versus-destructor race on one
+  device's kqueue filter path: a two-thread interleaving (attaching while the
+  descriptor is closed) can read or write memory that was already freed. It was
+  established by instruction-level interleaving analysis; it has **not** been
+  demonstrated at runtime and no crash was observed.
+- The suspicious item has an open-failure path that frees private data while a
+  descriptor still references it, producing a bounded write-after-free at
+  close. No user-controlled way to force that failure was established, and the
+  possible double free depends on a cross-thread reallocation that was not
+  demonstrated.
 
 ## IPC-manager handler decode
 

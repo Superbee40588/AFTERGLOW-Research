@@ -17,7 +17,7 @@
       "status": "documented",
       "date": "2026-12-06",
       "summary": "Offline static analysis of a verified PS4 14.04 kernel image. No console was\nused for this track; all results come from instruction-level inspection.",
-      "sha256": "705555127fbc4f43602e2901f56cd2d43a711a64ae9ae4f1b4afbb2e90f8167e"
+      "sha256": "380926e7745eefe7cf23d482ee8aaaa804cf04737c79937e6646b929b00d1ba7"
     },
     {
       "slug": "03-webkit-memory-reliability",
