@@ -27,7 +27,6 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
-#include <sys/sysctl.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <time.h>
@@ -44,6 +43,18 @@
 #endif
 #ifndef HAVE_KQUEUE
 #  define HAVE_KQUEUE 0
+#endif
+
+/* Same for <sys/sysctl.h>: when the SDK lacks it, no value is fabricated -
+   the environment test reports what it could actually read. */
+#if defined(__has_include)
+#  if __has_include(<sys/sysctl.h>)
+#    include <sys/sysctl.h>
+#    define AG_HAVE_SYSCTL 1
+#  endif
+#endif
+#ifndef AG_HAVE_SYSCTL
+#  define AG_HAVE_SYSCTL 0
 #endif
 
 #define CONFIG_DIR "/data/afterglow"
@@ -165,20 +176,28 @@ static int json_str(const char *json, const char *key, char *out, size_t n)
 
 static int64_t boot_time(void)
 {
+#if AG_HAVE_SYSCTL
     struct timeval tv;
     size_t len = sizeof(tv);
     int mib[2] = { CTL_KERN, KERN_BOOTTIME };
     if (sysctl(mib, 2, &tv, &len, NULL, 0) != 0) return 0;
     return (int64_t)tv.tv_sec;
+#else
+    return 0;
+#endif
 }
 
 static void firmware_string(char *out, size_t n)
 {
+#if AG_HAVE_SYSCTL
     char rel[128] = "unknown";
     size_t len = sizeof(rel);
     int mib[2] = { CTL_KERN, KERN_OSRELEASE };
     if (sysctl(mib, 2, rel, &len, NULL, 0) != 0) strcpy(rel, "unknown");
     snprintf(out, n, "PS4 kernel %s", rel);
+#else
+    snprintf(out, n, "PS4 kernel (sysctl unavailable in this SDK)");
+#endif
 }
 
 /* ------------------------------------------------------------------ */
@@ -188,15 +207,18 @@ static int t_env(const Params *p, Result *r)
 {
     (void)p;
     char fw[160], os[128] = "unknown";
+#if AG_HAVE_SYSCTL
     size_t len = sizeof(os);
     int mib[2] = { CTL_KERN, KERN_OSTYPE };
-    firmware_string(fw, sizeof(fw));
     if (sysctl(mib, 2, os, &len, NULL, 0) != 0) strcpy(os, "unknown");
+#endif
+    firmware_string(fw, sizeof(fw));
     snprintf(r->expected, sizeof(r->expected), "identity reads succeed");
     snprintf(r->actual, sizeof(r->actual), "pid=%d uid=%d ostype=%s | %s",
              (int)getpid(), (int)getuid(), os, fw);
     strcpy(r->verdict, "PASS");
-    strcpy(r->limitations, "Environment read only.");
+    strcpy(r->limitations, AG_HAVE_SYSCTL ? "Environment read only."
+                                         : "sysctl unavailable in this SDK; os/firmware not reported.");
     return 0;
 }
 
