@@ -253,6 +253,28 @@
     }
   };
 
+  /* Native tests run in the PS4 client, never in this browser. The browser
+     only builds the configuration file and imports the client's result. */
+  var NATIVE_TESTS = {
+    "N01": { title: "Environment identification", primitive: "native-env", risk: "none", status: "supported",
+      desc: "Reads the firmware string, pid/uid and kern.ostype via sysctl. Non-destructive baseline.", params: [] },
+    "N02": { title: "Pointer class validation", primitive: "ptr-class", risk: "none", status: "supported",
+      desc: "Maps one anonymous page, classifies its address, unmaps it.",
+      params: [{ k: "pages", label: "pages", def: 1, min: 1, max: 16 }] },
+    "N03": { title: "Allocation behaviour", primitive: "ab-alloc", risk: "none", status: "supported",
+      desc: "Maps, touches and unmaps a bounded region; records the measured duration.",
+      params: [{ k: "kb", label: "size KiB", def: 64, min: 4, max: 4096 }] },
+    "N04": { title: "Kevent changelist chunking", primitive: "kevent-chunk", risk: "low", status: "supported",
+      desc: "Creates kqueue + pipe, arms EVFILT_READ with a small changelist, drains, closes.",
+      params: [{ k: "nchanges", label: "events", def: 2, min: 1, max: 8 }] },
+    "N05": { title: "Registry capacity (dynlib view)", primitive: "reg-capacity", risk: "low", status: "needs-research",
+      desc: "The 14.04 id registry is kernel-internal; the closest userland view is dynlib_get_list/get_info. Interface research required.", params: [] },
+    "N06": { title: "Kid refcount transitions", primitive: "kid-refcount", risk: "high", status: "needs-research",
+      desc: "No safe userland interface to observe kid refcounts was identified. Not offered for execution.", params: [] },
+    "N07": { title: "Copyin/copyout fault behaviour", primitive: "copyio-native", risk: "high", status: "blocked",
+      desc: "Requires a kernel-mode payload; not available from a sandboxed client. Not offered for execution.", params: [] }
+  };
+
   function hex(n) { return "0x" + (n >>> 0).toString(16); }
   function intBad(v, lo, hi, name) {
     if (typeof v !== "number" || !isFinite(v) || Math.floor(v) !== v) return name + " is not an integer";
@@ -496,6 +518,43 @@
       + "?labels=lab-result&title=" + encodeURIComponent("[lab] " + last.primitive + " " + last.verdict)
       + "&body=" + encodeURIComponent(body.slice(0, 6000));
     window.open(url, "_blank", "noopener");
+  }
+
+  /* Native panel: build the configuration file for the PS4 client. */
+  var natSel = document.getElementById("native-test");
+  if (natSel) {
+    Object.keys(NATIVE_TESTS).forEach(function (k) {
+      var o = document.createElement("option");
+      o.value = k;
+      o.textContent = k + " - " + NATIVE_TESTS[k].title;
+      natSel.appendChild(o);
+    });
+    var natShow = function () {
+      var t = NATIVE_TESTS[natSel.value];
+      document.getElementById("native-title").textContent = t.title;
+      document.getElementById("native-desc").textContent = t.desc;
+      var risk = document.getElementById("native-risk");
+      risk.textContent = "risk: " + t.risk;
+      risk.className = "pill " + (t.risk === "high" ? "bad" : t.risk === "low" ? "warn" : "dim");
+      var st = document.getElementById("native-status");
+      st.textContent = "status: " + t.status;
+      st.className = "pill " + (t.status === "supported" ? "dim" : "bad");
+    };
+    natSel.addEventListener("change", natShow);
+    document.getElementById("native-config").addEventListener("click", function () {
+      var t = NATIVE_TESTS[natSel.value];
+      var cfg = {
+        schema: "afterglow-test-config/1",
+        generated: new Date().toISOString(),
+        execution: "ps4-client",
+        test: { id: natSel.value, title: t.title, primitive: t.primitive, params: {} },
+        client: { min: "afterglow-client/1.0" },
+        note: "Run in the PS4 client, export the result JSON, import it back. No device data is uploaded automatically."
+      };
+      t.params.forEach(function (pp) { cfg.test.params[pp.k] = pp.def; });
+      download("afterglow-test-" + natSel.value + ".json", JSON.stringify(cfg, null, 2));
+    });
+    natShow();
   }
 
   fillPrims();

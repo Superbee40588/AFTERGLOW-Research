@@ -66,7 +66,26 @@
   </section>
 
   <section>
-    <div class="head"><div><div class="eyebrow">05 / History</div><h2>Test history</h2></div>
+    <div class="head"><div><div class="eyebrow">05 / Native</div><h2>PS4 client testing</h2></div>
+      <p>Native execution happens on your console, never in this browser.</p></div>
+    <div class="lab">
+      <label class="labrow">Native test
+        <select id="native-test"></select>
+      </label>
+      <div class="labmeta">
+        <h3 id="native-title"></h3>
+        <span id="native-risk" class="pill dim"></span>
+        <span id="native-status" class="pill dim"></span>
+      </div>
+      <p id="native-desc" class="muted"></p>
+      <button id="native-config" class="btn" type="button">Download test configuration</button>
+      <p class="muted tiny">Transfer the JSON to the PS4 client, run the test there, export the result,
+        then import it in section 04. Nothing is uploaded automatically and no device information is collected.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><div><div class="eyebrow">06 / History</div><h2>Test history</h2></div>
       <p>Newest first. Kept in this browser.</p></div>
     <ul id="lab-history" class="rows"></ul>
   </section>

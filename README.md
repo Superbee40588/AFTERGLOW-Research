@@ -17,6 +17,8 @@ Live site: <https://superbee40588.github.io/AFTERGLOW-Research/>
 | `docs/*.html` | Rendered document pages (generated) |
 | `changelog.html` | Chronological record (from `CHANGELOG.md`) |
 | `about.html` | What AFTERGLOW is, how findings are classified |
+| `lab.html` | Interactive Lab: documented-arithmetic models, real browser allocation, native config builder |
+| `native/` | PS4 client source and build notes (not built - no toolchain in this environment) |
 | `research-index.json` | Machine-readable index of documents and hashes |
 | `assets/` | Style and the document search |
 | `tools/build_site.py` | Static site generator and validator |
