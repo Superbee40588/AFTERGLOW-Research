@@ -26,23 +26,29 @@
   <section>
     <div class="head"><div><div class="eyebrow">01 / Primitive</div><h2>Select and configure</h2></div>
       <p>Parameters are validated before execution. Browser-model tests never touch a console.</p></div>
-    <div class="lab">
-      <label class="labrow">Primitive
-        <select id="lab-prim"></select>
-      </label>
-      <div class="labmeta">
-        <h3 id="lab-title"></h3>
-        <span id="lab-kind" class="pill dim"></span>
-        <a id="lab-doc" class="muted" href="#">research note</a>
+    <div class="webkit">
+      <div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="title">AFTERGLOW WEBKIT // LAB</span><span class="spacer"></span><span>PS4 WebKit</span></div>
+      <div class="body">
+        <div class="lab">
+          <label class="labrow">Primitive
+            <select id="lab-prim"></select>
+          </label>
+          <div class="labmeta">
+            <h3 id="lab-title"></h3>
+            <span id="lab-kind" class="pill dim"></span>
+            <a id="lab-doc" class="muted" href="#">research note</a>
+          </div>
+          <p id="lab-desc" class="muted"></p>
+          <div id="lab-params" class="labparams"></div>
+          <button id="lab-run" class="btn primary" type="button">Run Test</button>
+        </div>
       </div>
-      <p id="lab-desc" class="muted"></p>
-      <div id="lab-params" class="labparams"></div>
-      <button id="lab-run" class="btn primary" type="button">Run Test</button>
     </div>
   </section>
 
   <section>
     <div class="head"><div><div class="eyebrow">02 / Console</div><h2>Live execution</h2></div></div>
+    <div class="tabs"><span class="on">Console</span><span>Result</span><span>History</span></div>
     <pre id="lab-out" class="console" aria-live="polite"></pre>
   </section>
 

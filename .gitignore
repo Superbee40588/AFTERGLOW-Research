@@ -3,3 +3,4 @@
 .publish.lock
 logs/
 __pycache__/
+bridge/

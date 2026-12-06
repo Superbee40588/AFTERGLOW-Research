@@ -104,6 +104,15 @@ h2 { font-size: 26px; letter-spacing: -.03em; margin: 6px 0 12px; }
 .resultbox dt { color: var(--muted); }
 .resultbox dd { margin: 0; word-break: break-word; }
 .tiny { font-size: 12px; }
+.webkit { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #080d0b; }
+.webkit .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #0d1512; border-bottom: 1px solid var(--line); font: 12px ui-monospace, Consolas, monospace; color: var(--muted); }
+.webkit .bar .dot { width: 9px; height: 9px; border-radius: 50%; background: #466052; }
+.webkit .bar .title { margin-left: 6px; color: var(--green); letter-spacing: .08em; }
+.webkit .bar .spacer { flex: 1; }
+.webkit .body { padding: 18px; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 18px 0 0; }
+.tabs span { padding: 8px 14px; font: 12px ui-monospace, monospace; color: var(--muted); border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; }
+.tabs span.on { color: var(--green); background: #0d1512; border-color: var(--line); }
 footer { border-top: 1px solid var(--line); padding: 28px 0 42px; color: var(--muted); font-size: 13px; margin-top: 40px; }
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 @media (max-width: 860px) {

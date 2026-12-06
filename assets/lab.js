@@ -166,6 +166,48 @@
         };
       }
     },
+    "webkit-env": {
+      title: "WebKit environment + heap ladder",
+      kind: "browser-native",
+      doc: "docs/03-webkit-memory-reliability.html",
+      desc: "Reports the actual WebKit environment (UA, platform, cores, screen, DPR) and probes the real heap with a bounded allocation ladder (1, 4, 16, 32, 64 MiB), touching and releasing each step. Run it on the console to measure that device's WebKit limit - the only direct memory measurement this project has.",
+      params: [],
+      run: function () {
+        var env = {
+          ua: navigator.userAgent,
+          platform: navigator.platform || "",
+          cores: navigator.hardwareConcurrency || 0,
+          devmem: navigator.deviceMemory || 0,
+          screen: (screen.width || 0) + "x" + (screen.height || 0),
+          dpr: window.devicePixelRatio || 1
+        };
+        var steps = [1, 4, 16, 32, 64], results = [], maxOk = 0, stopped = false;
+        for (var s = 0; s < steps.length && !stopped; s++) {
+          var mb = steps[s], bytes = mb * 1024 * 1024;
+          var t0 = performance.now(), ok = false;
+          try {
+            var ab = new ArrayBuffer(bytes);
+            var u = new Uint8Array(ab);
+            for (var i = 0; i < bytes; i += 4096) u[i] = 1;
+            ok = true;
+            u = null;
+            ab = null;
+          } catch (e) { ok = false; stopped = true; }
+          var ms = Math.round(performance.now() - t0);
+          results.push(mb + "MiB:" + (ok ? "ok" : "fail") + "/" + ms + "ms");
+          if (ok) maxOk = mb;
+        }
+        return {
+          expected: "at least a 1 MiB allocation succeeds and the environment is reported",
+          actual: "ua=" + env.ua + " | platform=" + env.platform + " cores=" + env.cores
+            + " devmem=" + env.devmem + " screen=" + env.screen + " dpr=" + env.dpr
+            + " | ladder " + results.join(" ") + " | max=" + maxOk + "MiB",
+          verdict: maxOk >= 1 ? "PASS" : "INCONCLUSIVE",
+          diag: "Heap figures are measured in this browser, not read from an API. A PS4 run gives that console's real WebKit limit; it does not test kernel allocation.",
+          data: { env: env, maxMiB: maxOk, ladder: results }
+        };
+      }
+    },
     "ab-alloc": {
       title: "Real browser allocation",
       kind: "browser-native",
