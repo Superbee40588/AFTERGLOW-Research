@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>14.04 kernel research track - AFTERGLOW Research</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / 14.04 kernel research track</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-06</span> <span>Kernel architecture and static analysis</span></div><h1>14.04 kernel research track</h1>
+<p>Offline static analysis of a verified PS4 14.04 kernel image. No console was used for this track; all results come from instruction-level inspection.</p>
+<h2>Copy-safety audit</h2>
+<ul>
+<li>The inventory was built by walking the call graph from four syscall entry</li>
+</ul>
+<p>points, with function boundaries derived from prologues rather than from linear guesses.</p>
+<ul>
+<li><strong>14 unique <code>copyin</code>/<code>copyout</code> sites</strong> were reachable within two call levels.</li>
+</ul>
+<p>Extending the walk to three levels reached 176 functions and added <strong>no</strong> new sites.</p>
+<ul>
+<li>Every copy length was a compile-time immediate. Destination and source</li>
+</ul>
+<p>buffers resolved into their stack frames, including one copy that ends exactly at the stack canary.</p>
+<ul>
+<li>Results: **12 safe/fixed, 1 safe/bounded, 1 resolved safe/fixed by caller</li>
+</ul>
+<p>analysis, 0 suspicious, 0 confirmed defects.** The bounded site's destination is a stack buffer on every path that matters; its alternate path is a NULL destination, which the copy primitive rejects as a fault.</p>
+<h2>Device kqueue audit</h2>
+<ul>
+<li><strong>19 character devices</strong> with a real kqueue filter were audited across</li>
+</ul>
+<p>their open, filter, close, private-data destructor and detach paths.</p>
+<ul>
+<li>Results: <strong>18 safe, 1 suspicious, 0 confirmed defects.</strong></li>
+<li>The suspicious device has an open-failure path that frees private data</li>
+</ul>
+<p>while a descriptor still references it, producing a bounded write-after-free at close. No user-controlled way to force that failure was established, and the possible double free depends on a cross-thread reallocation that was not demonstrated. A separate attach-vs-destructor race is reachable in principle but not demonstrated.</p>
+<h2>IPC-manager handler decode</h2>
+<p>One large Sony IPC-manager syscall handler was decoded. Its dispatch bounds the top-level user length into a fixed stack buffer, its internal copies are of fixed size, and user-provided pointers are only ever handed to the validated copy primitives. Its object lookups are by kernel ID and their errors are checked before use.</p>
+<h2>Patch-table cross-check</h2>
+<p>A publicly available 14.04 kernel patch table was reconstructed and every site was verified against the image: original bytes matched the expected instruction class at <strong>58 of 58</strong> sites. None of the patched functions overlaps a function classified safe in this track.</p>
+<h2>Limitations</h2>
+<ul>
+<li>Static analysis only. No runtime confirmation is claimed.</li>
+<li>Absence of findings across an enumerated surface is not proof of absence</li>
+</ul>
+<p>in the whole kernel; the surface list is the boundary.</p>
+<ul>
+<li>Classifications are per-site and evidence-backed, not a whole-kernel proof.</li>
+</ul></article>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+</body>
+</html>

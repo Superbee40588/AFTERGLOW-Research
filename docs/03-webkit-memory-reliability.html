@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>WebKit memory reliability on PS4 - AFTERGLOW Research</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / WebKit memory reliability on PS4</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-06</span> <span>Memory safety and reliability</span></div><h1>WebKit memory reliability on PS4</h1>
+<h2>Symptom</h2>
+<p>Repeated probe loads in one browser session end in the system "not enough memory" dialog. The page first shows a lagging loading indicator, then the WebProcess is gone.</p>
+<h2>What was observed</h2>
+<ul>
+<li>The browser process is not restarted between navigations, and its heap is</li>
+</ul>
+<p>not fully returned. Every full page load re-runs the whole chain.</p>
+<ul>
+<li>Two avoidable multipliers were found in the project's own code:</li>
+<li><strong>Duplicate module instances.</strong> The same module was imported under two</li>
+</ul>
+<p>different URLs (one versioned, one bare), so the browser kept two complete copies with separate state.</p>
+<ul>
+<li><strong>Double logging.</strong> A synchronous log helper also triggered the async log</li>
+</ul>
+<p>path, so every line was sent twice, with the associated DOM and network churn.</p>
+<ul>
+<li>Long runs with no reboot show the failure sooner; a single attempt on a</li>
+</ul>
+<p>fresh boot shows it later.</p>
+<h2>Mitigations that were applied</h2>
+<ul>
+<li>One import specifier per module, so each module exists once.</li>
+<li>Batched logging with short batches and immediate flushing only for lines</li>
+</ul>
+<p>that must survive a crash.</p>
+<ul>
+<li>Bounded work per load (a fixed number of variants per page).</li>
+<li>Backoff between reloads, with a varied heap plan instead of an identical</li>
+</ul>
+<p>retry.</p>
+<ul>
+<li>Keeping a probe-ran marker so a page reload never re-enters a stage that may</li>
+</ul>
+<p>already have run.</p>
+<h2>Measurement limits</h2>
+<p>PS4 WebKit does not expose a heap API, so memory use is inferred from process lifetime, log cadence and the system dialog itself. No exact byte figures are claimed. The terminal symptom is the system dialog, which is a console-level event - a web page cannot dismiss it.</p></article>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+</body>
+</html>

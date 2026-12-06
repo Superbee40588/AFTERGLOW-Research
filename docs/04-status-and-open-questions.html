@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>Status and open questions - AFTERGLOW Research</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Status and open questions</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-06</span> <span>Research status</span></div><h1>Status and open questions</h1>
+<h2>What is confirmed</h2>
+<ul>
+<li>The WebKit userland primitive on this firmware family was reproduced in</li>
+</ul>
+<p>prior work. Its details are not published here.</p>
+<ul>
+<li>The 14.04 kernel image used for this research is a verified dump; all static</li>
+</ul>
+<p>conclusions are relative to it.</p>
+<ul>
+<li>The offline audits described in <a href="02-14-04-kernel-audit.md">the 14.04 track</a></li>
+</ul>
+<p>are complete for the surfaces they enumerate, with per-site evidence.</p>
+<h2>What is NOT confirmed</h2>
+<ul>
+<li>No kernel read/write primitive, kernel code execution, jailbreak or payload</li>
+</ul>
+<p>launch is confirmed on 14.04 by this work.</p>
+<ul>
+<li>No confirmed kernel memory-corruption defect was found. The one</li>
+</ul>
+<p>device-level suspicion is bounded and has no established user trigger.</p>
+<ul>
+<li>Compatibility with any payload or firmware outside the tested set is not</li>
+</ul>
+<p>claimed.</p>
+<h2>Open questions</h2>
+<p>1. Is there a reachable kernel entry primitive from the WebProcess on 14.04? Every enumerated entry so far is gated, stubbed or structurally safe. 2. Can the suspicious device error path be triggered by a sandbox user? 3. Can the attach-vs-destructor race on that device be won in practice? 4. Does the copy primitive's fault handling cover a faulting destination store on this build?</p>
+<h2>Honest odds</h2>
+<p>The residual probability of obtaining kernel access from userland on this build is estimated at <strong>under 15%, realistically 5-10%</strong>. That is a judgment from the negative results above, not a measurement.</p>
+<h2>Next steps</h2>
+<ul>
+<li>Continue static audits of remaining reachable syscall surfaces.</li>
+<li>Any candidate must be settled on hardware under a controlled test; a crash</li>
+</ul>
+<p>or memory error alone is not proof of a vulnerability.</p></article>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+</body>
+</html>

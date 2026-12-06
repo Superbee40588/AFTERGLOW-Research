@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>Method - AFTERGLOW Research</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Method</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-06</span> <span>Research methodology</span></div><h1>Method</h1>
+<p>AFTERGLOW notes follow one rule: an observation is not a conclusion.</p>
+<h2>Evidence pipeline</h2>
+<p>1. <strong>Enumerate.</strong> Build the surface list from the actual artifact (a syscall table, a device-switch table, a call graph), not from memory. 2. <strong>Trace.</strong> For each candidate, follow the value in question to its source at instruction level: where it is produced, what validates it, and whether the validated value is the one used. 3. <strong>Validate.</strong> Prefer independent checks - two different derivations that must agree. When tools disagree, the disagreement is recorded, not resolved by picking the convenient answer. 4. <strong>Classify.</strong> Each result gets one of: safe/fixed, safe/bounded, incomplete, suspicious, confirmed defect. A suspicious pattern is never promoted to a confirmed defect without a demonstrated unsafe data flow. 5. <strong>Record and repeat.</strong> Negative results are kept. A candidate that cannot be resolved is marked incomplete with the exact missing evidence, and the audit moves on.</p>
+<h2>Practical rules</h2>
+<ul>
+<li>Addresses and offsets are always relative to a named, verified image.</li>
+<li>A disassembler is a tool, not an authority: branch direction, comparison</li>
+</ul>
+<p>signedness, integer width and instruction boundaries are checked by hand for every conclusion that matters.</p>
+<ul>
+<li>A crash, panic or memory error is never treated as proof of a</li>
+</ul>
+<p>vulnerability. It is a symptom until the mechanism is shown.</p></article>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+</body>
+</html>
