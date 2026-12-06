@@ -11,9 +11,12 @@ executed:
 
 - No compiler exists on the machine (verified: a recursive search of the usual
   install roots returned NO COMPILER FOUND).
-- The official OpenOrbis toolchain is a 158 MB LLVM tarball; the system drive
-  has ~164 MB free and WSL has no distribution installed, so it cannot be
-  installed here.
+- WSL: `wsl.exe` exists but no distribution is installed. `wsl --install -d
+  Ubuntu` stalls at an elevation prompt (the `wslinstaller` process runs
+  elevated and cannot be inspected or completed from this session), and the
+  system drive has only ~0.4 GB free - far too little for a distro anyway.
+- The official OpenOrbis toolchain is a 158 MB LLVM tarball aimed at Linux;
+  without a working WSL distro it cannot be used here.
 - The existing console-app sources on disk are OneDrive offline placeholders
   and cannot be read.
 - No PS4 is connected to this session.
