@@ -298,8 +298,8 @@ def dashboard(state, groups, fixed, failed):
         "open issues": len(openi),
         "resolved issues": len(solved),
         "repeated errors": sum(1 for i in issues if i.get("count", 1) > 1),
-        "automatic repairs": stats.get("auto", 0),
-        "failed repairs": stats.get("failed", 0),
+        "automatic repairs": sum(1 for i in issues if i.get("source") == "check" and i.get("status") == "fixed"),
+        "failed repairs": sum(1 for i in issues if i.get("status") == "repair-failed"),
         "pending approvals": len(pending),
     }
     rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"

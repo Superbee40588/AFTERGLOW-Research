@@ -2,3 +2,4 @@
 .publish-state.json
 .publish.lock
 logs/
+__pycache__/
