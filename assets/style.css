@@ -78,6 +78,17 @@ h2 { font-size: 26px; letter-spacing: -.03em; margin: 6px 0 12px; }
 .docmeta .pill { margin-top: 0; }
 .crumb { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
 .muted { color: var(--muted); }
+.report { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); }
+.report form { margin-top: 12px; display: grid; gap: 10px; max-width: 640px; }
+.report label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+.report select, .report input, .report textarea {
+  background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 8px; padding: 9px 11px; font: 14px/1.5 inherit; width: 100%;
+}
+.report textarea { resize: vertical; }
+.report-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.report-actions .muted { font: 11px ui-monospace, monospace; word-break: break-all; }
+.btn.small { padding: 8px 13px; font-size: 13px; }
 footer { border-top: 1px solid var(--line); padding: 28px 0 42px; color: var(--muted); font-size: 13px; margin-top: 40px; }
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 @media (max-width: 860px) {

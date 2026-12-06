@@ -197,9 +197,38 @@ def page(title, active, body, prefix=""):
   <span>&copy; 2026 AFTERGLOW Research</span>
   <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
 </div></footer>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div>
+<div class="wrap report" id="report">
+  <button id="report-open" class="btn small" type="button" aria-expanded="false">Report a problem</button>
+  <form id="report-form" hidden>
+    <label>Category
+      <select id="report-cat">
+        <option>broken documentation link</option>
+        <option>incorrect or outdated information</option>
+        <option>display / mobile layout</option>
+        <option>search problem</option>
+        <option>missing content</option>
+        <option>general suggestion</option>
+      </select>
+    </label>
+    <label>Page <input id="report-page" readonly></label>
+    <label>Description <textarea id="report-desc" rows="3" placeholder="Optional details..."></textarea></label>
+    <p id="report-detected" class="muted" hidden></p>
+    <div class="report-actions">
+      <a id="report-send" class="btn primary" href="#" target="_blank" rel="noopener">Open GitHub issue</a>
+      <span class="muted" id="report-preview"></span>
+    </div>
+  </form>
+</div>
+</footer>
+<script src="%sassets/report.js"></script>
+<script src="%sassets/monitor.js"></script>
 </body>
 </html>
-""" % (title, prefix, prefix, nav, body)
+""" % (title, prefix, prefix, nav, body, prefix, prefix)
 
 def hero(eyebrow, h1, lead, extra=""):
     return ('<section class="hero"><div class="eyebrow">%s</div><h1>%s</h1>'
