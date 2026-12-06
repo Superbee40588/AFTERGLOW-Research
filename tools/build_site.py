@@ -20,6 +20,7 @@ AREAS = {
     "03": ("memory", "Memory safety and reliability"),
     "04": ("status", "Research status"),
     "05": ("policy", "Publication policy"),
+    "06": ("test", "Test results and validation"),
 }
 AREA_LABEL = {
     "methodology": "Research methodology",

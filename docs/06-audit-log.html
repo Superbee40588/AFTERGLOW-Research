@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>Audit log - December 2026 - AFTERGLOW Research</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Audit log - December 2026</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-06</span> <span>Test results and validation</span></div><h1>Audit log - December 2026</h1>
+<p>Summary of the offline 14.04 kernel audits published so far. Addresses, syscall numbers and kernel internals are not published; see the publication policy.</p>
+<h2>Copy-safety inventory</h2>
+<ul>
+<li>14 unique copyin/copyout sites reachable from four IPC-manager operation</li>
+</ul>
+<p>entry points within two call levels; a three-level walk added none.</p>
+<ul>
+<li>Every length was a compile-time immediate and every buffer resolved into its</li>
+</ul>
+<p>stack frame: <strong>13 safe/fixed, 1 safe/bounded, 0 suspicious, 0 confirmed defects</strong>.</p>
+<ul>
+<li>The bounded site's alternate path copies to a NULL destination, which the</li>
+</ul>
+<p>copy primitive rejects as a fault.</p>
+<h2>Further syscall surfaces</h2>
+<ul>
+<li>21 additional syscall handlers walked across two batches: **62 unique copy</li>
+</ul>
+<p>sites**.</p>
+<ul>
+<li><strong>47 safe/fixed, 15 safe/bounded, 0 suspicious, 0 confirmed defects.</strong></li>
+<li>The tightest dynamic-length site is a name copy bounded to 0x18 elements</li>
+</ul>
+<p>(0x60 bytes) into a 0x60-byte buffer ending exactly at the stack canary.</p>
+<h2>Device kqueue audit</h2>
+<ul>
+<li><strong>19 devices</strong> with a real kqueue filter audited: **18 safe, 1 suspicious,</li>
+</ul>
+<p>0 confirmed defects**.</p>
+<ul>
+<li>The suspicious device has a bounded write-after-free on an error path; no</li>
+</ul>
+<p>user-controlled trigger was established.</p>
+<h2>Patch-table cross-check</h2>
+<ul>
+<li><strong>58 kernel patch sites</strong> reconstructed from public patch material; all 58</li>
+</ul>
+<p>verified against the image; <strong>0 mismatches</strong>.</p>
+<h2>Open questions</h2>
+<ul>
+<li>Is the suspicious device error path reachable from the sandbox?</li>
+<li>Can the attach-vs-destructor race be won in practice?</li>
+<li>Does the copy primitive's fault handling cover a faulting destination store?</li>
+</ul></article>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+</body>
+</html>
