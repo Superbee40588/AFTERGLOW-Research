@@ -6,8 +6,22 @@ test, and writes a result JSON that the website imports as evidence.
 
 ## Status: SOURCE ONLY - NOT BUILT, NOT RUN
 
-This environment has no PS4 toolchain, so nothing here has been compiled or
-executed:
+Correction (2026-12-06): a standalone FSELF of this client was built on the
+operator's PS4 build PC from the committed source `b41de92` (OpenOrbis SDK
+`D:\OpenOrbis\PS4Toolchain`, clang/lld 23.1.6, target
+`x86_64-pc-freebsd12-elf`). Reproducible artifact hashes reported:
+
+| Artifact | Bytes | SHA-256 |
+|---|---|---|
+| eboot.bin (FSELF, magic 4f153d1d) | 71,808 | `0af981b2fc3a1ee586236fae69a815204f58d9b910a90a2b3751b6ea2c985e0f` |
+| afterglow_client.elf | 89,832 | `d7ba1d8ca04e3b2d932044586f79d09076afd839168d848170f2ab8dffbae9b2` |
+| afterglow_client.oelf | 93,768 | `d173f6d562cbb76373faaf1403cb1496b0142d99061e52ade13fe7c339364893` |
+
+**NOT HARDWARE-TESTED**: no PS4 has executed it. The reported hashes were
+produced on another machine and are not independently reproduced here.
+
+The following environment limits still apply on the machine where this file
+was authored:
 
 - No compiler exists on the machine (verified: a recursive search of the usual
   install roots returned NO COMPILER FOUND).
