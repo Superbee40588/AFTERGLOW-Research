@@ -1,0 +1,4 @@
+# publisher runtime state - never commit
+.publish-state.json
+.publish.lock
+logs/
