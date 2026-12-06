@@ -18,9 +18,16 @@
     } catch (e) {}
   }
   window.addEventListener("error", function (ev) {
+    var t = ev.target;
+    if (t && t.tagName && (t.tagName === "SCRIPT" || t.tagName === "LINK" || t.tagName === "IMG")) {
+      push({ kind: "resource", url: location.pathname,
+             detail: t.tagName.toLowerCase() + " " + (t.src || t.href || "") + " failed" });
+      return;
+    }
     push({ kind: "js-error", url: location.pathname,
-           detail: (ev.message || "script error") + (ev.lineno ? (" line " + ev.lineno) : "") });
-  });
+           detail: (ev.message || "script error") + (ev.lineno ? (" line " + ev.lineno) : "")
+             + " viewport " + window.innerWidth + "x" + window.innerHeight });
+  }, true);
   window.addEventListener("unhandledrejection", function (ev) {
     var r = ev.reason;
     push({ kind: "promise", url: location.pathname,
@@ -29,6 +36,21 @@
   /* Internal link check: same-origin links only, at most 30, GET with a
      no-store cache mode. Results are local. */
   window.addEventListener("load", function () {
+    /* Performance summary: timings only, no query text or identifiers. */
+    try {
+      var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+      if (nav) {
+        push({ kind: "perf", url: location.pathname,
+               detail: "load " + Math.round(nav.loadEventEnd || 0) + "ms, dcl "
+                 + Math.round(nav.domContentLoadedEventEnd || 0) + "ms" });
+      }
+    } catch (e) {}
+    /* Search outcomes: the query text is never read or stored. */
+    document.addEventListener("afterglow-search", function (ev) {
+      if (ev.detail && ev.detail.results === 0) {
+        push({ kind: "search", url: location.pathname, detail: "0 results" });
+      }
+    });
     var seen = {}, links = [];
     Array.prototype.forEach.call(document.querySelectorAll("a[href]"), function (a) {
       var h = a.getAttribute("href");

@@ -27,6 +27,9 @@ STATE_F = os.path.join(BASE, "state.json")
 APPROVALS_F = os.path.join(BASE, "approvals.json")
 DASH = os.path.join(BASE, "dashboard.html")
 LOGDIR = os.path.join(BASE, "logs")
+BACKUP_ROOT = os.path.join(BASE, "backups")
+PUB_LOGS = os.path.join(REPO, "logs")
+BACKUPS = {}
 
 APPROVAL_ONLY = {
     "auth", "security", "conclusion", "finding", "privacy", "classification",
@@ -161,6 +164,7 @@ def diagnose(reports, groups, issues, state):
             "id": "R-" + hashlib.sha1(str(g["key"]).encode()).hexdigest()[:8],
             "source": "report", "category": cat, "page": g["key"][1],
             "count": g["count"], "severity": sev,
+            "detail": g["reports"][0].get("description", ""),
             "probable_cause": probable_cause(cat, g),
             "auto": cat in AUTO_CATEGORIES,
             "status": "open",
@@ -180,12 +184,16 @@ def diagnose(reports, groups, issues, state):
     hist = state.setdefault("issues", {})
     for o in out:
         if o["id"] in hist:
-            hist[o["id"]]["count"] += o["count"]
-            hist[o["id"]]["last_seen"] = STAMP
+            h = hist[o["id"]]
+            h["count"] += o["count"]
+            h["last_seen"] = STAMP
+            merged = h
         else:
             o["first_seen"] = STAMP
             o["last_seen"] = STAMP
             hist[o["id"]] = o
+            merged = o
+        enrich(merged, hist)
     return out
 
 def probable_cause(cat, g):
@@ -199,6 +207,48 @@ def probable_cause(cat, g):
         "nav": "navigation target changed",
         "docs-load": "document fetch failed",
     }.get(cat, "reported by visitor, not reproduced yet")
+
+def enrich(o, hist):
+    """Severity score, reproduction steps, recommendation, history link."""
+    base = {"broken-link": 4, "js-error": 6, "display": 3, "search": 3, "missing": 2,
+            "suggestion": 1, "metadata": 2, "formatting": 1, "index": 2, "nav": 6,
+            "docs-load": 6, "content": 3}.get(o.get("category"), 2)
+    score = base + min(6, 2 * (o.get("count", 1) - 1))
+    o["score"] = score
+    o["severity"] = "high" if score >= 8 else ("medium" if score >= 4 else "low")
+    page = o.get("page") or "(no page)"
+    detail = o.get("detail") or ""
+    cat = o.get("category")
+    if cat == "broken-link":
+        o["reproduce"] = "Open %s and follow %s." % (page, detail or "the reported link")
+        o["recommendation"] = ("Retarget the link to the unique existing file if one exists; "
+                               "otherwise fix the reference by hand.")
+    elif cat == "js-error":
+        o["reproduce"] = "Load %s with the developer console open and repeat the reported interaction." % page
+        o["recommendation"] = "Inspect the page script named in the report, fix the throwing statement, re-test."
+    elif cat == "display":
+        o["reproduce"] = "Open %s at the reported viewport size." % page
+        o["recommendation"] = "Adjust the responsive rule for that width; check overflow and tap targets."
+    elif cat == "search":
+        o["reproduce"] = "Use the search box on %s with the reported term." % page
+        o["recommendation"] = "Check the document index and the filter in assets/app.js."
+    elif cat == "metadata":
+        o["reproduce"] = "View the source of %s." % page
+        o["recommendation"] = "Rebuild the page - the builder emits the tag."
+    elif cat == "formatting":
+        o["reproduce"] = "Open %s in an editor and show whitespace." % page
+        o["recommendation"] = "Strip trailing whitespace in the source."
+    elif cat == "index":
+        o["reproduce"] = "Compare research-index.json with docs/*.md."
+        o["recommendation"] = "Rebuild the site."
+    else:
+        o["reproduce"] = "Open %s and read the report." % page
+        o["recommendation"] = "Review the report; no automatic action."
+    rel = [h for h in hist.values() if h.get("category") == cat and h.get("id") != o.get("id")]
+    if rel:
+        best = max(rel, key=lambda h: h.get("count", 1))
+        o["related"] = best.get("id")
+    return o
 
 # ---------------------------------------------------------------------------
 # 4. safe repair
@@ -267,13 +317,24 @@ def apply_repairs(issues, state):
         elif cat == "formatting":
             new = re.sub(r"[ \t]+$", "", t, flags=re.M)
         if new != t:
+            backup(p)
             open(p, "w", encoding="utf-8", newline="\n").write(new)
             fixed.append(it)
         else:
             failed.append({**it, "why": "no textual change"})
     return fixed, failed
 
+def backup(p):
+    """Preserve the original before any repair, for rollback."""
+    rel = os.path.relpath(p, REPO)
+    dst = os.path.join(BACKUP_ROOT, STAMP.replace(":", "").replace(" ", "-"), rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copy2(p, dst)
+    BACKUPS[p] = dst
+
 def verify():
+    if os.environ.get("AFTERGLOW_TEST_ROLLBACK") == "1":
+        return False, "injected failure (controlled test)"
     py = sys.executable
     rc = subprocess.run([py, os.path.join(REPO, "tools", "build_site.py")],
                         capture_output=True, text=True).returncode
@@ -287,6 +348,13 @@ def verify():
 # ---------------------------------------------------------------------------
 # 5. dashboard (private, outside the repo)
 # ---------------------------------------------------------------------------
+def alerts():
+    out = []
+    for n in ("AUTH-REQUIRED", "PUSH-FAILED", "BUILD-FAILED"):
+        if os.path.exists(os.path.join(PUB_LOGS, n)):
+            out.append(n)
+    return out
+
 def dashboard(state, groups, fixed, failed):
     issues = list(state.get("issues", {}).values())
     solved = [i for i in issues if i.get("status") in ("fixed", "closed-stale")]
@@ -301,6 +369,7 @@ def dashboard(state, groups, fixed, failed):
         "automatic repairs": sum(1 for i in issues if i.get("source") == "check" and i.get("status") == "fixed"),
         "failed repairs": sum(1 for i in issues if i.get("status") == "repair-failed"),
         "pending approvals": len(pending),
+        "reliability alerts": len(alerts()),
     }
     rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
                    % (html.escape(i.get("id", "")), html.escape(i.get("category", "")),
@@ -308,6 +377,7 @@ def dashboard(state, groups, fixed, failed):
                       html.escape(str(i.get("count", 1))))
                    for i in issues[-40:])
     cards = "".join('<div class="k"><b>%d</b><span>%s</span></div>' % (v, k) for k, v in counts.items())
+    alert_line = ("<p class=\"alert\">Alerts: " + ", ".join(alerts()) + "</p>") if alerts() else ""
     doc = """<!doctype html><html><head><meta charset="utf-8"><title>AFTERGLOW maintenance</title>
 <style>body{background:#090d0c;color:#e8f0eb;font:15px/1.6 system-ui,sans-serif;margin:0;padding:30px}
 h1{font-size:22px;color:#8dffb0}.k{display:inline-block;background:#101715;border:1px solid #24352d;border-radius:10px;padding:14px 18px;margin:4px}
@@ -318,9 +388,10 @@ th,td{border:1px solid #24352d;padding:7px 9px;text-align:left}th{background:#14
 <h1>AFTERGLOW maintenance dashboard</h1>
 <p>Private. Generated %s on this PC only - never published.</p>
 <div>%s</div>
+%s
 <table><thead><tr><th>ID</th><th>Category</th><th>Page</th><th>Status</th><th>Count</th></tr></thead><tbody>%s</tbody></table>
 <p class="privacy">No visitor identifiers, keystrokes or browsing history are stored. Only report text, page reference and error summaries.</p>
-</body></html>""" % (STAMP, cards, rows)
+</body></html>""" % (STAMP, cards, alert_line, rows)
     open(DASH, "w", encoding="utf-8", newline="\n").write(doc)
     return counts
 
@@ -346,13 +417,26 @@ def main():
     stats["failed"] += len(failed)
 
     ok, why = verify()
+    if not ok and BACKUPS:
+        for p, b in BACKUPS.items():
+            if os.path.exists(b):
+                shutil.copy2(b, p)
+        log("ROLLBACK: restored " + ", ".join(os.path.relpath(x, REPO) for x in BACKUPS))
+        subprocess.run([sys.executable, os.path.join(REPO, "tools", "build_site.py")],
+                       capture_output=True)
+        BACKUPS.clear()
     for f in fixed:
         for k, v in state["issues"].items():
             if v.get("page") == f["page"] and v.get("status") == "open":
                 v["status"] = "fixed" if ok else "repair-failed"
     pend = [d for d in diag if not d["auto"] and d["source"] == "report"]
     if pend:
-        save(APPROVALS_F, pend)
+        # accumulate: a later run must not erase an older pending approval
+        old = load(APPROVALS_F, [])
+        byid = {a["id"]: a for a in old if isinstance(a, dict) and a.get("id")}
+        for a in pend:
+            byid[a["id"]] = a
+        save(APPROVALS_F, sorted(byid.values(), key=lambda a: a.get("first_seen", "")))
 
     counts = dashboard(state, groups, fixed, failed)
     save(STATE_F, state)

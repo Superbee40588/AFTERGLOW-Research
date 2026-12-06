@@ -13,6 +13,7 @@
       if (hit) shown++;
     });
     var empty = document.getElementById("noresults");
+    document.dispatchEvent(new CustomEvent("afterglow-search", { detail: { results: shown } }));
     if (!empty) {
       empty = document.createElement("p");
       empty.id = "noresults";

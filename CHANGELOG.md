@@ -6,3 +6,4 @@
 - 2026-12-06: kqfilter device audit completed: 19 devices, 18 safe, 1 suspicious (bounded write-after-free, no user trigger established), 0 confirmed defects. [research]
 - 2026-12-06: 14.04 kernel patch table reconstructed from public patch material: 58 sites, all verified against the image, 0 mismatches. [research]
 - 2026-12-06: WebKit memory-reliability work: eliminated duplicate module instances and double logging, batched diagnostics, added retry backoff. [research]
+- 2026-12-06: Maintenance engine: richer diagnosis (severity score, reproduction steps, recommendations, history links), pre-repair backups with automatic rollback, accumulating approval queue, reliability alerts; monitoring adds resource errors, performance timings and search-failure counts with no personal data. [site]
