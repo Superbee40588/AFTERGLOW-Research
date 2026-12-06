@@ -52,5 +52,30 @@
     { "date": "2026-12-06", "event": "Workspace mirror reconciled: 281 mirror files vs 634 current (2 only in mirror)" },
     { "date": "2026-12-06", "event": "Public 14.04 WebKit table preserved with source attribution" },
     { "date": "2026-12-06", "event": "Missing: hx_kevent.js; no runnable 14.04 chain exists" }
-  ]
+  ],
+  "mechs": {
+    "project": "MECHS WebKit Beta",
+    "sourceBuild": "Recovered USB copy, file dates 2026-11-12..13",
+    "firmwareCoverage": "13.00-14.02",
+    "target": "14.04",
+    "stage": "browser host + kernel stage recovered, 14.04 offsets absent from the source",
+    "moduleVerification": "52/52 files hash-verified; 2 missing dependencies (hx_kevent.js) ",
+    "lastTest": "no console run recorded for this build",
+    "researchRevision": "AFTERGLOW 2026-12-06",
+    "modules": [
+      { "name": "jb-g.js", "bytes": 34121, "status": "VERIFIED", "note": "browser host stage" },
+      { "name": "afterglow-g.js", "bytes": 69846, "status": "VERIFIED", "note": "kernel stage, 14.00/14.02" },
+      { "name": "core.js", "bytes": 46804, "status": "VERIFIED", "note": "support" },
+      { "name": "mem.js", "bytes": 26703, "status": "VERIFIED", "note": "support" },
+      { "name": "int64.js", "bytes": 2548, "status": "VERIFIED", "note": "support" },
+      { "name": "ps4_offsets.js", "bytes": 17601, "status": "INCOMPATIBLE", "note": "no 14.04 entry" },
+      { "name": "sp_hx_krw.js", "bytes": 6619, "status": "INCOMPLETE", "note": "needs hx_kevent.js" },
+      { "name": "server.py", "bytes": 23606, "status": "VERIFIED", "note": "serves the host on port 9021" }
+    ],
+    "quarantine": [
+      "payload binaries (hen.bin, goldhen.bin, kpayload.*) are stored but never executed",
+      "the chain is not armed on 14.04 - it has no 14.04 offsets",
+      "no recovered script is run by the website"
+    ]
+  }
 }

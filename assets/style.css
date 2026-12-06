@@ -110,6 +110,9 @@ table.bench th, table.bench td { border: 1px solid var(--line); padding: 8px 10p
 table.bench th { background: var(--panel2); white-space: nowrap; }
 table.bench td { color: var(--muted); }
 table.bench td b { color: var(--text); }
+.wk-tests { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 10px; }
+.wk-tests li { margin: 0; }
+#wk-fw { font: 13px ui-monospace, Consolas, monospace; }
 .webkit { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #080d0b; }
 .webkit .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #0d1512; border-bottom: 1px solid var(--line); font: 12px ui-monospace, Consolas, monospace; color: var(--muted); }
 .webkit .bar .dot { width: 9px; height: 9px; border-radius: 50%; background: #466052; }

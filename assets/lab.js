@@ -402,6 +402,7 @@
     result: document.getElementById("lab-result"),
     hist: document.getElementById("lab-history"),
     exportBtn: document.getElementById("lab-export"),
+    compareBtn: document.getElementById("lab-compare"),
     importFile: document.getElementById("lab-import"),
     importNote: document.getElementById("lab-import-note"),
     submit: document.getElementById("lab-submit")
@@ -539,6 +540,31 @@
         + r.verdict + "  (" + r.method + ")";
       el.hist.appendChild(li);
     });
+    if (el.compareBtn) el.compareBtn.disabled = history.length < 2;
+  }
+
+  /* Field-by-field comparison of the two most recent runs. */
+  function compareLastTwo() {
+    if (history.length < 2) return;
+    var a = history[history.length - 2], b = history[history.length - 1];
+    var fields = ["primitive", "verdict", "method", "expected", "actual", "durationMs", "timestamp"];
+    el.result.textContent = "";
+    var h = document.createElement("p");
+    h.textContent = "Comparing " + a.testId + " (older) with " + b.testId + " (newer)";
+    el.result.appendChild(h);
+    var dl = document.createElement("dl");
+    fields.forEach(function (k) {
+      var va = String(a[k] == null ? "" : a[k]), vb = String(b[k] == null ? "" : b[k]);
+      var same = va === vb;
+      var dt = document.createElement("dt");
+      dt.textContent = k + (same ? " (same)" : " (changed)");
+      var dd = document.createElement("dd");
+      dd.textContent = same ? va : (va + "  ->  " + vb);
+      if (!same) dd.className = "changed";
+      dl.appendChild(dt);
+      dl.appendChild(dd);
+    });
+    el.result.appendChild(dl);
   }
 
   function download(name, text) {
@@ -672,6 +698,7 @@
   el.run.addEventListener("click", runTest);
   el.exportBtn.addEventListener("click", exportResult);
   el.exportBtn.disabled = true;
+  if (el.compareBtn) el.compareBtn.addEventListener("click", compareLastTwo);
   el.importFile.addEventListener("change", function () { importResult(el.importFile.files[0]); });
   el.submit.addEventListener("click", submit);
   renderHistory();

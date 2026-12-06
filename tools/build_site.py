@@ -378,6 +378,19 @@ def build_pages(docs):
     body = hero("WebKit research", "The browser side, tracked",
                 "What is known about PS4 WebKit on 14.04, with the evidence source and the next experiment for each item. "
                 "A fingerprint is not a vulnerability; a static finding is not a runtime confirmation.")
+    body += ('<section><div class="head"><div><div class="eyebrow">00 / Diagnostics</div><h2>Run WebKit diagnostics</h2></div>'
+             '<p>Runs in the browser that opened this page. Results are real observations - never PS4 values on a PC.</p></div>'
+             '<p id="wk-fw" class="muted">detecting...</p>'
+             '<div class="lab"><ul id="wk-tests" class="wk-tests"></ul>'
+             '<button id="wk-run-all" class="btn primary" type="button">Run full suite</button></div>'
+             '<pre id="wk-out" class="console" aria-live="polite"></pre>'
+             '<div id="wk-result" class="resultbox"><p class="muted">No run yet.</p></div>'
+             '<div class="actions"><button id="wk-export" class="btn" type="button" disabled>Export JSON</button>'
+             '<label class="btn" for="wk-import">Import JSON</label>'
+             '<input id="wk-import" type="file" accept="application/json,.json" hidden>'
+             '<span class="muted" id="wk-import-note"></span></div>'
+             '<h3>History</h3><ul id="wk-history" class="rows"></ul>'
+             '<script src="assets/webkit.js"></script></section>')
     body += '<section><div class="head"><div><div class="eyebrow">01 / Stages</div><h2>Evidence levels</h2></div></div><p>%s</p></section>' % legend
     body += ('<section><div class="head"><div><div class="eyebrow">02 / Workbench</div><h2>Research findings</h2></div>'
              '<p>%d entries. Related kernel findings live in the <a href="docs/07-kernel-findings.html">kernel registry</a>.</p></div>'
@@ -418,6 +431,27 @@ def build_pages(docs):
             if hist:
                 body += ('<section><div class="head"><div><div class="eyebrow">04 / History</div>'
                          '<h2>Recovery timeline</h2></div></div><ul class="rows">%s</ul></section>' % hist)
+            mx = f14.get("mechs")
+            if mx:
+                mods = "".join(
+                    "<tr><td><b>%s</b></td><td>%d</td><td>%s</td><td>%s</td></tr>"
+                    % (html.escape(m.get("name", "")), m.get("bytes", 0),
+                       html.escape(m.get("status", "")), html.escape(m.get("note", "")))
+                    for m in mx.get("modules", []))
+                q = "".join("<li>%s</li>" % html.escape(x) for x in mx.get("quarantine", []))
+                body += ('<section><div class="head"><div><div class="eyebrow">05 / MECHS</div>'
+                         '<h2>%s</h2></div><p>%s</p></div>'
+                         '<div class="strip"><div><b>%s</b><span>firmware coverage</span></div>'
+                         '<div><b>%s</b><span>target</span></div>'
+                         '<div><b>%s</b><span>last test</span></div></div>'
+                         '<p class="muted">Research revision: %s</p>'
+                         '<div class="tablewrap"><table class="bench"><thead><tr><th>Module</th>'
+                         '<th>Bytes</th><th>Status</th><th>Note</th></tr></thead><tbody>%s</tbody></table></div>'
+                         '<h3>Quarantine</h3><ul class="rows">%s</ul></section>'
+                         % (html.escape(mx.get("project", "MECHS")), html.escape(mx.get("stage", "")),
+                            html.escape(mx.get("firmwareCoverage", "")), html.escape(mx.get("target", "")),
+                            html.escape(mx.get("lastTest", "")), html.escape(mx.get("researchRevision", "")),
+                            mods, q))
     write("webkit.html", page("WebKit", "webkit.html", body))
 
     # ---- individual doc pages
