@@ -61,8 +61,8 @@
       "area": "research",
       "status": "documented",
       "date": "2026-12-06",
-      "summary": "Every classified finding from the offline PS4 14.04 kernel audit, in ID order.\nExported automatically from the approved research record on 2026-12-06 05:55.",
-      "sha256": "2e275fdd35bae5599c01d23165e4bf0c1b7ac24b24118f26d516bc44dd4ae067"
+      "summary": "Every classified finding from the offline PS4 14.04 kernel audit, in ID order.\nExported automatically from the approved research record on 2026-12-06 08:33.",
+      "sha256": "dae078b5747217d8bcd3585db532b022bfce27ecff86051e47ef7ce81337548d"
     }
   ]
 }

@@ -1,7 +1,7 @@
 # Kernel findings registry
 
 Every classified finding from the offline PS4 14.04 kernel audit, in ID order.
-Exported automatically from the approved research record on 2026-12-06 05:55.
+Exported automatically from the approved research record on 2026-12-06 08:33.
 
 Status legend: **SAFE/FIXED** and **SAFE/BOUNDED** mean no demonstrated
 defect under the stated assumptions; **SUSPICIOUS** means a specific
@@ -492,4 +492,274 @@ demonstrated unsafe data flow. Addresses are relative to the verified
 **Validation:** SAFE/FIXED - every release-id call is paired with an immediate entry_unlock, which would panic if the lock were not held; no caller found without the entry lock
 
 **Unresolved:** a release-id call not followed by entry_unlock, or an unlock of an entry not locked on that path
+
+## I068 - SAFE-BOUNDED
+
+**Question:** I065 resolved: [[X+0x60]+0x28] at 0x6f4e45 is a SceIpmiMgrConnectionCB (zone 0x1afdf70)
+
+**Evidence:** X = [rbp-0x2d0], filled by lookup 0x6f65f0 type 0x8001 at 0x6f42dc and 0x6f4bcf -> X is a 0x8001 kid / 0x6f4d57 rbx=[X+0x60] (TAILQ first); 0x6f4d9f rbx=[rbx+0x28] (next) / the 0x8001 kid queue at +0x60 links ConnectionCB objects with next at ConSx+0x28 / prev at ConSx+0x30: 0x6fc8e6 [ConSx+0x30]=[kid+0x68], 0x6fc8f7 [[kid+0x68]]=ConSx, 0x6fc909 [kid+0x68]=ConSx+0x28 / validations before the assignment 0x6f4dbe-0x6f4e35: [rbx+0x198] object with [obj+4]==0, [rbx+0x48]==1, [rbx+0x4c]==softc+0x88, [rbx+0x20]&0xffff0004==0x2010004, [rbx+0x38] and [rbx+0x3c] vs pid / 0x6f4e45 [0x8002kid+0x28]=rbx; 0x6f4e49 0x6fe0b0(rbx); 0x6f4e55 [rbx+0x460]=0x8002kid / 0x6ffd20 NULL-checks +0x28 and frees it to its own zone 0x1afdf70 / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - the type and zone match the destructor; when the 0x8001 queue has fewer than 2 elements the stored value is NULL and the destructor skips it. Residual: no TAILQ_REMOVE of the element was observed in the assigning block and the ownership marker ConSx+0x460 is not checked by the validations, so the queue-ownership semantics are not fully established (no double free demonstrated)
+
+**Unresolved:** the same ConSx assigned to two kids (double ownership) and both destructors freeing it
+
+## I069 - SAFE-BOUNDED
+
+**Question:** I068 resolved: the ConSx handed to a 0x8002 kid can be handed out a second time (double ownership)
+
+**Evidence:** assignment block 0x6f4d57-0x6f4e69: the loop reads [X+0x60] then walks [rbx+0x28] (0x6f4d9f) and locks each element (0x6f4dac sx_xlock); no TAILQ_REMOVE or head update exists - ConSx+0x28/+0x30 and [0x8001kid+0x60] are left intact / after the assignment 0x6f4e61-0x6f4e69 recompute [ConSx+0x20] = ([..] & 0xff00fffd) / 0x20002, which CLEARS bit 0x10000; the validation at 0x6f4df2-0x6f4dfc requires ([rbx+0x20] & 0xffff0004) == 0x2010004, so any later walk rejects the same element / [ConSx+0x460] = 0x8002kid is an ownership marker that the validations never check / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - a second assignment is excluded by the flags clear at 0x6f4e61. Residual: the ConSx stays linked in the 0x8001 kid queue after being freed by 0x6ffd20; a later walk would sx_xlock the freed object before any liveness check, and no drain of the +0x60 queue was found in 0x7034f0
+
+**Unresolved:** a second walk that locks the freed ConSx, or a second assignment if the flags are ever restored
+
+## I070 - SUSPICIOUS
+
+**Question:** I069 resolved for reachability: the freed ConSx left linked in the 0x8001 kid queue is walked again - use-after-free candidate
+
+**Evidence:** walker 0x7035f0: 0x7038be r12=[0x8001kid+0x60]; loop 0x703909 r12=[r12+0x28] (reads the link of the current element), 0x70391b sx_xlock(r15) BEFORE any liveness check, then 0x703920 [r15+0x198], 0x703936 [r15+0x460] / walker callers: 0x6fca2f in 0x6fc160, 0x704bc6 in 0x704bb0, 0x70be0c in proc_exit 0x70bcf0 / proc_exit order: type 0x8002 loop 0x70bd51 calls 0x700bc0, which calls releaseKid 0x6f66b0 (sites 0x70d99/0x701b67/0x701cb9), BEFORE the type 0x8001 loop at 0x70bde7 -> 0x7035f0 / releaseKid at refcount 0 calls 0x6ffd20 which sx_destroy + uma_zfree(0x1afdf70, [0x8002kid+0x28]) without unlinking it from 0x8001kid+0x60 / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - the path is exact, but it is not demonstrated that the 0x8002 release in the proc_exit loop reaches refcount 0 and frees the ConSx before the 0x8001 walk runs (would need runtime confirmation); if it does, 0x703909/0x70391b read and lock freed memory
+
+**Unresolved:** a walk of 0x8001kid+0x60 after any ConSx in it was freed
+
+## I071 - SUSPICIOUS
+
+**Question:** I070 resolved for the refcount question: the 0x8001 queue link holds no reference, so the 0x8002 kid can free the ConSx before the 0x8001 walk - UAF stays a candidate
+
+**Evidence:** proc_exit 0x70bcf0 order: type-0x8002 loop 0x70bd51 calls 0x700bc0 per id; inside 0x700bc0 the 0x8002 release is at 0x701cb9 (edi=r15d, esi=0x8002) and the associated ConnectRequest is then freed (0x701bb3 uma_zfree zone 0x1afdf80, 0x701bca uma_zfree zone 0x1afdf78); the type-0x8004 loop 0x70bdbc calls 0x703fe0; the type-0x8001 loop 0x70bde7 calls 0x7035f0 at 0x70be0c / kid refcount: init 1 at 0x6f5fa6, inc at 0x6f6677 (successful lookup), dec at 0x6f6711 (releaseKid); the queue link stores raw ConSx pointers (0x6fc8f7, 0x6fc909) and the hand-off at 0x6f4e45 does no refcount operation - the link holds no reference to the ConSx or the 0x8002 kid / no TAILQ_REMOVE of the ConSx from 0x8001kid+0x60 exists in the assignment block or in 0x6ffd20 / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - no reference excludes the free and no unlink exists, so if the 0x8002 refcount reaches 0 at 0x701cb9 the ConSx is freed synchronously (0x6ffd20) before 0x7035f0 walks and locks it (0x703909/0x70391b). Not CONFIRMED: the refcount value at 0x701cb9 (other holders such as open fds/sessions and their teardown order) and the [kid+4]==1 state at that moment are not established
+
+**Unresolved:** refcount 0 reached at 0x701cb9 while the ConSx is still linked
+
+## I072 - SUSPICIOUS
+
+**Question:** I071 resolved for the holder question: no persistent reference to the 0x8002 kid exists inside ipmimgr, so 0x701cb9 is likely the last reference - the ConSx free before the 0x8001 walk is likely
+
+**Evidence:** 19 direct lookup 0x6f65f0 sites request type 0x8002 (0x6f535a, 0x6f7685, 0x6f7bd4, 0x6fb180, 0x6fb628, 0x6ffaec, 0x700c04, 0x7057d0, 0x705c11, 0x706276, 0x7074d8, 0x70788e, 0x707932, 0x707af9, 0x707cf3, 0x70b166, 0x70b6ac, 0x70ff2d, 0x7110c6); every containing function also calls releaseKid 0x6f66b0 / a store-scan of the looked-up 0x8002 kid pointer finds only stack locals ([rbp-...] in 0x6f51a0/0x6f7520/0x6faf40/0x6ffab0/0x700bc0/0x705780/0x705b00/0x70b660), never a heap, fd or session structure / proc_exit 0x70bcf0 runs the 0x8002 loop (0x70bd51 -> 0x700bc0, releaseKid at 0x701cb9) before the 0x8001 loop (0x70bde7 -> 0x7035f0) / no TAILQ_REMOVE of the ConSx from 0x8001kid+0x60 anywhere / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - the holder enumeration inside ipmimgr finds none, which strengthens the UAF candidate, but the final steps are still unproven: the [kid+4]==1 state at 0x701cb9, and possible holders outside ipmimgr (fd/session layer) whose teardown order relative to ipmimgr_proc_exit is not established
+
+**Unresolved:** refcount 0 at 0x701cb9 with [kid+4]==1 while the ConSx is still linked
+
+## I073 - SUSPICIOUS
+
+**Question:** I072 resolved for [kid+4]: it is the dead marker; the proc_exit 0x8002 path marks the kid dead at 0x700d81 immediately before releaseKid at 0x700d99, and no fd/session holder of a 0x8002 kid exists in ipmimgr
+
+**Evidence:** 0x6f62c0 (mark dead): lookup 0x24f1b0; if [rax+4]==1 return 2; else 0x6f632c [rax+4]=1; if [rax]==0 release_id 0x6f635b; entry_unlock / lookup 0x6f65f0 refuses a dead kid: 0x6f6654 cmp dword [rax+4],1; jne success; ==1 returns 2 / releaseKid destroys only if 0x6f6717 cmp dword [rbx+4],1 and the refcount decrement reached 0 / proc_exit path: 0x700d81 call 0x6f62c0(edi=r15d,0x8002) then 0x700d99 call 0x6f66b0(edi=r15d,0x8002); a second 0x8002 release exists at 0x701cb9 / 0x8002 kid pointers are stored only in stack locals (I072) - no fd/session structure found / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - [kid+4]==1 is evidenced for the 0x700d99 release, so a refcount-0 there would free the ConSx; the 0x701cb9 release has no mark-dead in the same function; exit1() ordering versus the process_exit handler and the 1:1 lookup/release pairing remain unproven
+
+**Unresolved:** a refcount-0 release of a dead-marked 0x8002 kid whose ConSx is still linked in the 0x8001 queue
+
+## I074 - SUSPICIOUS
+
+**Question:** I073 resolved for exit1 ordering: process_exit runs BEFORE fd teardown, so fd-held references are still alive during ipmimgr_proc_exit
+
+**Evidence:** exit1 = fn 0x205390 (file string 0x7b5a8c kern_exit.c) / 0x20564e lea rdi,[process_exit]; 0x205655 call 0x224e10 (eventhandler_invoke) -> ipmimgr_proc_exit 0x70bcf0 runs here / after it: 0x2056f4 call 0x3ba6c0, 0x2056f9 call 0x3bceb0, 0x2057a5 call 0xc2b20 on [r13+0x2c8], 0x2057cc call 0xc4900 / 0x2057d4 lea rdi,[process_exit_fd_closed]; call 0x224e10 / 0x205916 process_exit_vmspace_exited / so fd teardown is between process_exit and process_exit_fd_closed / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - the fds are still open when ipmimgr_proc_exit runs, so any fd-held reference to the 0x8002 kid keeps its refcount > 1 at 0x700d99/0x701cb9; however no ipmimgr code was found storing the 0x8002 kid into fd private data, so whether an fd references this kid is unproven. If it does not, the refcount is 1 and the ConSx is freed before the 0x8001 walk
+
+**Unresolved:** the owning 0x8002 kid has no fd reference at process_exit
+
+## I075 - SUSPICIOUS
+
+**Question:** I074 resolved for fd private data: the ipmimgr op entry 0x706560 has no static reference anywhere, so the fd association could not be established - UAF chain stays unproven
+
+**Evidence:** searched for every form of reference to 0x706560: absolute qword 0xffffffffcad8e560 (0 hits), 32-bit RVA 0x706560 (0 hits), rip-relative disp32 (xref_global: only 0x708aba, a self-call inside fn 0x706560, plus one false positive at 0x70654c mov edi,0xf) / the ipmimgr string 0xb27f76 also has no rip-relative reference / exit1 ordering (I074): process_exit invoked at 0x20564e, fd teardown after, process_exit_fd_closed at 0x2057d4 / no persistent 0x8002 kid reference exists in ipmimgr (I072); [kid+4] dead marker set before the 0x700d99 release (I073) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - no fd association was found (the entry is presumably registered at runtime), no remaining reference excludes the free, and the complete flow is not shown. What remains: the runtime registration of 0x706560 (cdevsw/sysent) and the refcount value at the release
+
+**Unresolved:** the owning 0x8002 kid has no fd reference at process_exit, making the release the last one
+
+## I076 - SUSPICIOUS
+
+**Question:** I075 resolved for the registration: the op entry 0x706560 is registered at runtime; an fd can only hold a 0x8002 kid reference through a lookup, and no persistent lookup holder exists - refcount at the 0x700d99 release is 1
+
+**Evidence:** the only static reference to 0x706560 is its own recursive call at 0x708aba (no qword, no 32-bit RVA, no rip-relative lea in the image) / init 0x70bec0: [0x1afdf60]=0x24e220("SceIpmiMgr") (0x70bec4-0x70bed3), then the SLSx malloc [0x1afdf68] (0x70bef9) and the three uma zones [0x1afdf70/78/80] (0x70bf6e/0x70bfa1/0x70bfd4); the file ops table itself is not statically referenced / refcount of a 0x8002 kid can only be incremented at 0x6f6677 (lookup 0x6f65f0), and lookups are pid-restricted (0x6f6671 cmp r12d,[rbx+0x10]); all 19 type-0x8002 lookup sites are transient and store the pointer only in stack locals (I072) / at proc_exit the 0x8002 path does 0x6f62c0 mark-dead at 0x700d81 (sets [kid+4]=1 at 0x6f632c) then releaseKid at 0x700d99 on the same id in the same block / exit1 0x205390 invokes process_exit at 0x20564e before fd teardown (I074) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - the analysis now indicates refcount 1 -> 0 at 0x700d99 with [kid+4]==1, which would free the ConSx before the 0x8001 walk at 0x70391b; it is still not a complete proof because the identity of the ConSx-owning kid among the enumerated 0x8002 ids and the absence of concurrent lookups at exit are argued, not demonstrated
+
+**Unresolved:** an outstanding lookup reference at the release (none found) or an unlink of the ConSx (none found)
+
+## I077 - SUSPICIOUS
+
+**Question:** I076 resolved as far as static analysis allows: [ConSx+0x460] is the owning 0x8002 kid pointer, and its identity with the id processed by the 0x700d81/0x700d99 block cannot be proven statically
+
+**Evidence:** [ConSx+0x460] writes: 0x6f4e55 mov [rbx+0x460], rax (rax=[rbp-0x2d8] = the 0x8002 kid object) and 0x6fe0c2 mov [rdi+0x460], 0 in the 0x6fe0b0 reset; reads in the 0x8001 walker 0x7035f0: 0x703936, 0x70397f, 0x7039d0 (then 0x703942 cmp dword [rcx+4],0 - the kid state field, not its id) / the marker is a pointer, while the release side uses an id: proc_exit 0x70bcf0 enumerates type-0x8002 ids via 0x24e3f0 (0x70bd51) and calls 0x700bc0(edi=id) per entry; inside, r15d is that id and 0x700d81 calls 0x6f62c0(r15d,0x8002) then 0x700d99 releaseKid(r15d,0x8002) / no code compares [ConSx+0x460]+8 (the kid id) with r15d / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SUSPICIOUS - the chain stops here: the owner is processed because the loop visits every live 0x8002 id, but no static evidence ties that id to [ConSx+0x460], and the refcount value at the release stays runtime-dependent
+
+**Unresolved:** runtime shows the ConSx freed at 0x6ffd20 while the same address is later locked at 0x70391b
+
+## I078 - SAFE-FIXED
+
+**Question:** The 14.04 credential syscall handlers (setuid/seteuid/setgid/setegid/setgroups/setreuid/setregid) can change cr_uid/cr_ruid/cr_svuid/cr_groups without a dominating privilege check, or mishandle widths/refcounts
+
+**Evidence:** sysent 0x1102b70 stride 0x30: 23 setuid -> 0x392180 (priv 0x32), 181 -> 0x392930 (0x34), 182 -> 0x392b50 (0x35), 183 -> 0x392760 (0x33), 80 setgroups -> 0x392cf0 -> impl 0x392da0 (0x36), 126 -> 0x3930a0 (0x37), 127 -> 0x393370 (0x38) / each handler: reads p_ucred = [proc+0x40] (0x39249e), copies it into a 0x128-byte buffer via 0x392490 (refcount 1 at +0; groups array at +0x118/+0x120 with hold/release), locks [proc+0xf8] (0x379010), compares the requested id with cred fields, calls priv_check 0x164520(cred,priv,0) only when the id is not the current/real/saved one, tests the result and abandons the copy on error, otherwise writes the fields and installs [proc+0x40]=copy (0x3923b6) / ids are full 32-bit dwords from the syscall arg (mov r15d,[rsi]), no truncation / setgroups: count checked against [0x22cc468]+1 = 0x400 at 0x392dc2 (jb error, unsigned), temp array sized to the count (0x392e8a-0x392eb6, cmp 0xfff), copyin 0x392d5f into count*4 bytes / Sony pre-bookkeeping 0x16a1b0 stores the target id at [obj+0x110] and sets [obj+0x30]/=0x80, gated by [curthread+0xdf] bit0 / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/FIXED - the privilege check dominates the field writes and the p_ucred install in all seven handlers; the group count is bounded and sized; uid/gid are 32-bit and not truncated; refcount helpers are called in pairs
+
+**Unresolved:** a handler path that installs the modified cred without the priv_check, or indexes the groups array beyond its count
+
+## I079 - SAFE-BOUNDED
+
+**Question:** The Sony credential bookkeeping helpers 0x16a180/0x16a1e0/0x16a210/0x16a240/0x16a270 and the [curthread+0xdf] bit0 gating can be cleared by user code or write unvalidated values
+
+**Evidence:** helpers write fixed fields of the object at [curthread+0x418] (0xfc130: mov rax,gs:[0]; mov rax,[rax+0x418]): 0x16a180 [obj+0x118]=gid,[obj+0x31]/=2; 0x16a1b0 [obj+0x110]=uid,[obj+0x30]/=0x80; 0x16a1e0 [obj+0xdc]=egid,[obj+0x30]/=8; 0x16a210 [obj+0xd0]=euid,[obj+0x30]/=1; 0x16a240 [obj+0xe0]=regid,[obj+0x30]/=0x10; 0x16a270 [obj+0xd4]=reuid,[obj+0x30]/=2 / the object is an audit record: 0xfc150 is in audit.c (string 0x792ffa) and allocates from zone 0x219fdb8 under the audit mutex 0x219fd90, storing the event type at [rec+4] / bit0 gating: set at 0xfc5fa or byte [r13+0xdf],1 after [r13+0x418]=record (0xfc5f1); cleared at 0xfc651 and byte [rbx+0xdf],0xfe in 0xfc620; the record is created at syscall entry (0x630 in fn 0x390) and torn down at syscall exit (0x673 in fn 0x390), plus exit1 (0x205571) / user code cannot reach thread+0xdf: no syscall writes it (only kernel paths 0x3c7/0xf84/0x14abc6/0xfc5fa/0xfc651 touch that byte) / values are 32-bit ids from the validated credential handlers (I078) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - fixed field offsets, no user-controlled index, and bit0 is set/cleared only by kernel code; the recorded ids come from the set* handlers after their own validation
+
+**Unresolved:** a user-reachable write to [curthread+0xdf] or an index derived from user data
+
+## I080 - SAFE-BOUNDED
+
+**Question:** 0x16a300 has a heap overflow: it reuses [audit_record+0x120] without comparing the new group count with the old allocation size
+
+**Evidence:** 0x16a300: rax=[rec+0x120]; if rax!=0 jump 0x16a34d (reuse, no size check); else malloc(count*4) at 0x16a334-0x16a346; then copy count dwords from r15 into [rec+0x120] at 0x16a370-0x16a384; the old count is stored at [rec+0x128] (0x16a386) but never compared / reachability: the audit record lives only for one syscall (created 0xfc4f0 at 0x630 in fn 0x390, torn down 0xfc620 at 0x673), and 0x16a300 is called once per setgroups (0x392dec), so [rec+0x120] is NULL at entry and the reuse branch is not reachable / the count is bounded by 0x400 at 0x392dc2 / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - the unchecked reuse is a latent hardening gap only: the per-syscall record lifetime means the array is always freshly allocated, so no overflow occurs. Note: 0xfc150 does not explicitly zero +0x120 (relies on the zone zeroing)
+
+**Unresolved:** an audit record surviving between two setgroups calls (e.g. if the syscall-exit teardown is ever skipped)
+
+## I081 - SAFE-BOUNDED
+
+**Question:** priv_check 0x164520 can be bypassed for the credential syscall privileges (0x32-0x38) via a uid==0 shortcut or an out-of-range table index
+
+**Evidence:** fn 0x164520(rdi=cred, esi=priv): 0x164530 calls 0x318530(cred,priv) - it compares [cred+0x30] with 0x1a5c110 (prison0) and returns 0 if equal, else indexes a prison-privilege table 0x7d6000 by priv-5 (unsigned bound 0x1f4 at 0x318549) and reads [prison+0xf8]/[prison+0x100] / if the first call is non-zero, deny unless a MAC hook [0x1a41158] is registered (it is 0 in the dump) / the root shortcut block 0x164557 is gated by the dword at 0x21AD2AC, which is 0 in the dump, so it is disabled: it would grant for [cred+4]==0 (or [cred+8]==0 for priv 3/4/0xa0) / main table 0x7a315c indexed by priv-2, unsigned bound 0x2ae at 0x16458b: 460 entries -> deny (0x16453b), 222 -> 0x1645a2, 3 -> 0x1645e4, 1 -> 0x1645af (always grant, priv 0x1f1), 1 -> 0x1645ee (priv 0x2b0) / privileges 0x32-0x38 -> 0x1645a2: grant iff 0x3b3270(cred)==1, and 0x3b3270 returns bit 62 of [cred+0x60] ((rax>>0x3e)&1) / on grant a MAC hook [0x1a410c8] is called if non-NULL (it is 0 in the dump) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - no out-of-range index is possible (unsigned bounds on both tables, negative priv denied), the root shortcut is disabled in this image, and privileges 0x32-0x38 require bit 62 of the credential flags [cred+0x60]. A WebProcess cred (sandboxed, bit 62 clear) gets EPERM. Residual: the root shortcut is runtime-tunable through the 0x21AD2AC global, and bit 62 is set by the credential layer (not audited here)
+
+**Unresolved:** the 0x21AD2AC global is set at runtime and a sandboxed cred has cr_uid==0, or bit 62 is set for an unprivileged cred
+
+## I082 - SAFE-BOUNDED
+
+**Question:** A user-reachable path can set bit 62 of [cred+0x60], making an unprivileged credential pass the 0x3b3270 check used by priv_check for privileges 0x32-0x38
+
+**Evidence:** the only instruction that sets bit 62 on a credential: 0x4893b or qword ptr [rdi + 0x60], rax with rax=0x4000000000000000 at 0x48931, where rdi=[0x1b2a348] (boot credential pointer; dump value 0xffffcf6c0422fa00) preceded by a bzero of the cred fields at 0x48925 / no clearing instruction exists: no and-mask on [r+0x60] with a complement mask and no movabs 0xbfffffffffffffff anywhere in the image / bit 62 of cred+0x60 is consumed at 0x3b3278 (priv_check 0x164520 for priv 0x32-0x38) / adjacent privilege words: cred+0x68 tested by 0x3b3750 (bt 0x3e), 0x3b37b0 (bt 0x3d, bt 0x38), 0x3b3920 (bit 57 via shr 0x39); cred+0x58 typed by 0x3b3430 (==0x3800000000000007) and 0x3b3570 (range check) / other movabs 0x4000000000000000 uses are unrelated objects: 0x241a20 ([r12+0xf8]) and 0x5e8760 ([rax+0x20]) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - no user-reachable setter exists and no clearing site was found; bit 62 marks the boot credential as privileged and is inherited only through credential copies. The other bits of +0x60 were not decoded (only bit 62 has a located consumer on that word)
+
+**Unresolved:** a syscall or cred-copy path that sets bit 62 on a user credential
+
+## I083 - SAFE-BOUNDED
+
+**Question:** Syscall 601 (handler 0x115260) overflows a buffer or dereferences a user pointer directly
+
+**Evidence:** 0x115260 frame sub rsp,0xa8 + 5 pushes (0xd0 total, canary [rbp-0x30]); 14 copyin/copyout calls: 0x1152f8 (len 0x48 -> [rbp-0xa0]), 0x11596e (0x18), 0x115a28 (0x18), 0x115f09 (0x20), 0x116078 (0x18 -> [rbp-0xb8]), 0x1160c5 (0x40), 0x116171 (0x40), plus 0x1159cf/0x11613e (len 0x480 into malloc(0x480) buffers at 0x11599a/0x1160ed), copyouts 0x1158b0 (8), 0x115ae5 (0x480 from the 0x480 buffer), 0x115e47 (4), 0x116294 (8), 0x11641d (variable: r13d user length, js rejects negative, rax=(int64)r13d, cmp rax,0x28, cmovb r12,rax with r12=0x28 at 0x116389 -> len=min(r13,0x28) from [rbp-0xa0]) / user pointers only reach copyin rdi (r15/r12/r13) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - immediate lengths fit the 0xd0 frame or the exactly-sized 0x480 heap buffers; the one variable length is clamped to 0x28; no direct user dereference
+
+**Unresolved:** a length exceeding capacity on any path
+
+## I084 - SAFE-BOUNDED
+
+**Question:** Syscall 568 (handler 0x0a6bf0) copies a user count that overflows the destination or double-frees its buffers
+
+**Evidence:** 0x0a6c3b cmp dword [uap+0x18],0xb / ja error (count <= 0xb); 0x0a6cf1 malloc(count*0x18) and 0x0a6d2e copyin(len=count*0x18) into exactly that buffer / copyouts 0x0a7000 and 0x0a71ad (len = count*0x18, src = [obj+0x20], dst = user -> copyout validates) / free blocks: 0x0a6d47/53/5f, 0x0a70b2/be/ca, 0x0a716a, 0x0a71c2/ce/da/e6, 0x0a72a0/ac/b7/c3 free rbx, [rbp-0x58], [rbp-0x60], [rbp-0x48]; each cleanup block frees each pointer once / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - the count is capped at 0xb before every multiplication, the copyin destination is malloc(count*0x18), the copyouts go to user destinations, and no double free was found in the cleanup blocks
+
+**Unresolved:** a count above 0xb reaching the shift, or the same slot freed twice on one path
+
+## I085 - SAFE-BOUNDED
+
+**Question:** jitshm_create syscall 533 (handler 0x106ed0) has a privilege bypass or double-free of its allocations
+
+**Evidence:** 0x106ed0: entry calls 0x3b3750(cred) at 0x106efc (bit 62 of [cred+0x68]) and branches on the result at 0x106f01/0x106f03 / 3 mallocs (0x106ffd, 0x10701b, 0x107187) and 3 frees (0x1070a5, 0x1070b0, 0x107255) / no copyin/copyout in the handler / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - the credential check at entry dominates the allocations, no user copy exists in this handler, and the frees are paired error-path cleanups (two adjacent frees after the two adjacent mallocs, one for the later allocation)
+
+**Unresolved:** an allocation created before the privilege check or freed twice
+
+## I086 - SAFE-BOUNDED
+
+**Question:** Syscall 621 (handler 0x263650) has unbalanced locks, a reentrancy deadlock, or an unsafe indirect call
+
+**Evidence:** 0x263650 frame 0x28 + 5 pushes; no copyin/copyout, no malloc/free; 0x379010/0x3792c0 lock pairs around each block; eventhandler invoke 0x224e10 and deregister 0x224eb0; indirect calls through [rbx+0x28] / [rcx+8] on registered handler structures; 0x231c90 and 0x76b7d0 on the init path / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - no user input is copied in this handler, each 0x379010 lock is followed by a 0x3792c0 unlock in the same block, and the indirect calls target registered kernel handlers
+
+**Unresolved:** a lock without an unlock on one path, or a user-controlled pointer used for the indirect call
+
+## I087 - SAFE-BOUNDED
+
+**Question:** physhm_open syscall 629 (handler 0x28f400) double-frees its buffers or frees an uninitialised pointer
+
+**Evidence:** malloc(0x400) at 0x28f4b5; free at 0x28f790 after cmp ebx,9 / jbe (the type pre-filter already established in the engagement); cleanup block 0x28fcc9-0x28fd2d: uma_zfree(0x222a5b0, r14), free([r12+0x20]), uma_zfree(0x222a5a8, r12), then free(r15) with r15 zeroed at 0x28fd17 (free(NULL)) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - the frees are in distinct cleanup blocks, the pointer freed at 0x28fd2d is explicitly NULL, and the type filter reuses the prior engagement result (types 0-9 pre-filtered)
+
+**Unresolved:** the same pointer freed on one path twice
+
+## I088 - SAFE-BOUNDED
+
+**Question:** Syscall 390 (handler 0x02dd90, kern_environment) copyouts more bytes than the kernel source buffer holds (info leak)
+
+**Evidence:** copyout 0x02df23: len = min(strlen([rbx+0x10])+1, [rbx+0x18]) (0x02df09 inc, 0x02df0c cmp, 0x02df0f cmova) / copyout 0x02e115: len = [rbp-0x38] accumulated bytes, each chunk min(remaining dst size, strlen+1) at 0x02dfe7-0x02dfed, filled by memcpy 0xac0 at 0x02e01e into the destination buffer at 0x1b28dd8 array / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - both lengths are clamped by the source string length or the accumulated bounded length before copyout
+
+**Unresolved:** a copyout length exceeding the filled kernel buffer
+
+## I089 - SAFE-BOUNDED
+
+**Question:** Syscall 652 (handler 0x206f30) has an unbalanced sx lock or an unsafe copyout
+
+**Evidence:** 0x206f30: one copyout at 0x207884 (mov edx,4 at 0x20787c; src [rbp-0x34]; dst rbx from [rax+8]) / sx_xlock 0xa3840 once at 0x20708e; sx_xunlock 0xa3a00 at 0x207264, 0x2072bd, 0x20739e, 0x2073ff (multiple error-path exits) and one at 0x206fea before the lock (a different lock instance or a callee-held lock) / 0x3792c0 x14 with no 0x379010 in this slice - the function boundary may cut the other half / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - the copyout length is an immediate 4 into a stack slot inside the frame; the lock pattern is lock + per-error-exit unlocks. Lock pairing was not path-verified (the linear slice is cut at a call boundary)
+
+**Unresolved:** a path returning while the 0x20708e lock is held
+
+## I090 - SAFE-FIXED
+
+**Question:** Syscall 165 (handler 0x3b5ae0) has an unbounded or overflowing copy
+
+**Evidence:** 0x3b5ae0: copyin at 0x3b5b66 (len 0xc -> [rbp-0x48]), 0x3b5c97 (len 4), 0x3b5d3c (len 4), 0x3b5de2 (len 8), 0x3b5e79 (len 8) and copyout at 0x3b5ee4 (len 0xc from [rbp-0x48]); frame 0x28 + 5 pushes (0x50); [rbp-0x38]+8 ends exactly at the canary slot rbp-0x30 / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/FIXED - every length is an immediate (0xc/4/4/8/8/0xc) and every buffer is inside the 0x50-byte frame without touching the canary
+
+**Unresolved:** a length exceeding the stack buffer
+
+## I091 - SAFE-BOUNDED
+
+**Question:** Syscall 562 (handler 0x262600) deadlocks or leaks a lock
+
+**Evidence:** 0x262600 frame 0xf8; no copyin/copyout, no malloc/free; 0x379010 x6 and 0x3792c0 x13 in the slice (lock/unlock pairs around blocks; the function boundary cuts the listing so the counts are partial) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - no user pointer, copy or heap object is involved; the lock sequence is the usual lock/check/unlock pattern. Path-level lock balance was not proven
+
+**Unresolved:** a path returning with a lock held
+
+## I092 - SAFE-BOUNDED
+
+**Question:** Syscall 482 (handler 0x12e6c0, uipc_shm.c) double-frees the pointer r15 or leaks its allocations
+
+**Evidence:** 0x12e6c0: malloc(0x400) at 0x12e776; malloc(0x28) at 0x12eb93; frees at 0x12e851 (r12), 0x12ea0d (r15) and 0x12eaf9 (r15) / the two r15 frees are on mutually exclusive branches: 0x12e9f6 test rax,rax / 0x12e9fd je 0x12eae4 leads to the 0x12eaf9 free, while the fall-through frees r15 at 0x12ea0d and jumps away at 0x12eadf to 0x12ebf2 / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - branch-exclusive frees, no copy site in this handler
+
+**Unresolved:** a path that reaches both r15 frees
+
+## I093 - INCOMPLETE
+
+**Question:** Syscall 45 (handler 0x11e130, kern_ktrace.c) leaks or double-releases a per-element lock
+
+**Evidence:** 0x11e130: no copyin/copyout, no malloc/free; list traversal where each element has its own lock at [element+0xf8] (0x11e346 lea rbx,[r15+0xf8]; 0x11e35e sx_xlock; 0x11e320 sx_xunlock; next at [r15+0xc8]); the slice shows 7 x 0x379010 and 9 x 0x3792c0 because different elements are locked/unlocked
+
+**Validation:** INCOMPLETE - per-element lock/unlock pairs are visible but release on every path was not proven, and the 2 extra unlocks in the linear slice were not resolved to specific elements
+
+**Unresolved:** an exit path holding an element lock
+
+## I094 - SAFE-BOUNDED
+
+**Question:** Syscall 209 (handler 0x20cb10) overflows the stack buffer with a user count
+
+**Evidence:** 0x20cb36 ebx=[uap+8] count; 0x20cb3c cmp rbx,0x401 / jb -> no extra check; for count >= 0x401 the global limit 0x22cc47c (value 0x310c) is checked at 0x20cb51-0x54; 0x20cb5a shl rbx,3 (count*8); 0x20cb5e cmp r15d,0x21 / jb 0x20cb84 -> stack buffer [rbp-0x130] (0x100 bytes end exactly at the canary rbp-0x30); else malloc(count*8) at 0x20cb7a; copyin 0x20cbbc into that buffer with len=count*8 / copyout 0x20d0f0 len 2 (mov edx,2 at 0x20e5) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - count < 0x21 uses a 0x100-byte stack area exactly matching 0x20*8 and stops at the canary; larger counts always allocate count*8 before the copyin, so capacity equals the length
+
+**Unresolved:** a path where the stack buffer is used with count >= 0x21
 
