@@ -75,6 +75,15 @@ class H(BaseHTTPRequestHandler):
         h = self.headers.get("Authorization", "")
         return h == "Bearer " + STATE["token"]
 
+    def _origin(self):
+        """Where the request came from. Loopback is a local client - it can
+        never be evidence of PS4 hardware. A LAN client is still only
+        client-reported: no console-held key proves the device."""
+        ip = self.client_address[0]
+        if ip in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            return "local-simulated"
+        return "lan-client-unverified"
+
     def _body(self):
         n = int(self.headers.get("Content-Length", "0") or 0)
         if n <= 0 or n > MAX_BODY:
@@ -96,7 +105,8 @@ class H(BaseHTTPRequestHandler):
             return self._json({"error": "unauthorized"}, 401)
         if self.path == "/session":
             return self._json({"session": STATE["started"], "console": STATE["console"],
-                               "tests": TESTS, "results": len(STATE["results"])})
+                               "tests": TESTS, "results": len(STATE["results"]),
+                               "origin": self._origin()})
         if self.path == "/tests":
             return self._json({"tests": TESTS})
         return self._json({"error": "not found"}, 404)
@@ -116,9 +126,11 @@ class H(BaseHTTPRequestHandler):
                                             "remove: " + ", ".join(sorted(extra))}, 400)
             STATE["console"] = {"model": str(b.get("model", ""))[:64],
                                 "firmware": str(b.get("firmware", ""))[:64],
-                                "clientVersion": str(b.get("clientVersion", ""))[:64]}
-            log({"event": "hello", "console": STATE["console"]})
-            return self._json({"ok": True, "compatible": STATE["console"]["firmware"].startswith("14.04")})
+                                "clientVersion": str(b.get("clientVersion", ""))[:64],
+                                "origin": self._origin()}
+            log({"event": "hello", "console": STATE["console"], "from": self.client_address[0]})
+            return self._json({"ok": True, "origin": self._origin(),
+                               "compatible": STATE["console"]["firmware"].startswith("14.04")})
         if self.path == "/result":
             need = ["testId", "primitive", "verdict", "method", "timestamp"]
             miss = [k for k in need if k not in b]
@@ -132,9 +144,10 @@ class H(BaseHTTPRequestHandler):
                 return self._json({"error": "bad testId"}, 400)
             clean = {k: str(b.get(k, ""))[:400] for k in
                      ("testId", "primitive", "verdict", "method", "timestamp", "actual")}
+            clean["origin"] = self._origin()
             STATE["results"].append(clean)
-            log({"event": "result", "result": clean})
-            return self._json({"ok": True, "stored": len(STATE["results"])})
+            log({"event": "result", "result": clean, "from": self.client_address[0]})
+            return self._json({"ok": True, "stored": len(STATE["results"]), "origin": self._origin()})
         return self._json({"error": "not found"}, 404)
 
     def log_message(self, fmt, *args):
