@@ -368,7 +368,7 @@ def dashboard(state, groups, fixed, failed):
         "repeated errors": sum(1 for i in issues if i.get("count", 1) > 1),
         "automatic repairs": sum(1 for i in issues if i.get("source") == "check" and i.get("status") == "fixed"),
         "failed repairs": sum(1 for i in issues if i.get("status") == "repair-failed"),
-        "pending approvals": len(pending),
+        "pending approvals": len(load(APPROVALS_F, [])),
         "reliability alerts": len(alerts()),
     }
     rows = "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
@@ -411,10 +411,6 @@ def main():
     fixed, failed = apply_repairs([d for d in diag if d["source"] == "check"], state)
     for f in failed:
         log("  repair-failed %s %s (%s)" % (f.get("page"), f.get("detail"), f.get("why")))
-    stats = state.setdefault("stats", {"reports": 0, "auto": 0, "failed": 0})
-    stats["reports"] += sum(g["count"] for g in groups)
-    stats["auto"] += len(fixed)
-    stats["failed"] += len(failed)
 
     ok, why = verify()
     if not ok and BACKUPS:
@@ -425,11 +421,27 @@ def main():
         subprocess.run([sys.executable, os.path.join(REPO, "tools", "build_site.py")],
                        capture_output=True)
         BACKUPS.clear()
+    for f in failed:
+        st = state.get("issues", {}).get(f.get("id"))
+        if st:
+            st["status"] = "repair-failed"
     for f in fixed:
         for k, v in state["issues"].items():
             if v.get("page") == f["page"] and v.get("status") == "open":
                 v["status"] = "fixed" if ok else "repair-failed"
     pend = [d for d in diag if not d["auto"] and d["source"] == "report"]
+    # An issue the engine could not repair safely needs a human too.
+    for f in failed:
+        pend.append({
+            "id": f.get("id") or ("C-" + hashlib.sha1((str(f.get("page")) + str(f.get("detail"))).encode()).hexdigest()[:8]),
+            "source": "check", "category": f.get("category"), "page": f.get("page"),
+            "detail": f.get("detail"), "count": 1, "severity": f.get("severity", "medium"),
+            "probable_cause": f.get("probable_cause", ""), "auto": False,
+            "status": "open", "why_not_auto": f.get("why"),
+            "recommendation": f.get("recommendation", ""),
+            "reproduce": f.get("reproduce", ""),
+            "first_seen": STAMP, "last_seen": STAMP,
+        })
     if pend:
         # accumulate: a later run must not erase an older pending approval
         old = load(APPROVALS_F, [])
