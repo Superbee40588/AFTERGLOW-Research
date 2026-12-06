@@ -170,7 +170,8 @@ def load_docs():
 # shared page shell
 # --------------------------------------------------------------------------
 NAV = [("index.html", "Home"), ("research.html", "Research"), ("dashboard.html", "Dashboard"),
-       ("docs.html", "Documents"), ("changelog.html", "Changelog"), ("about.html", "About")]
+       ("docs.html", "Documents"), ("changelog.html", "Changelog"), ("about.html", "About"),
+       ("lab.html", "Lab")]
 
 def page(title, active, body, prefix=""):
     nav = "".join('<a href="%s%s"%s>%s</a>' % (prefix, h, ' class="on"' if h == active else "", t)

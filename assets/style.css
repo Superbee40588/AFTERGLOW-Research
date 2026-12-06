@@ -89,6 +89,21 @@ h2 { font-size: 26px; letter-spacing: -.03em; margin: 6px 0 12px; }
 .report-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .report-actions .muted { font: 11px ui-monospace, monospace; word-break: break-all; }
 .btn.small { padding: 8px 13px; font-size: 13px; }
+.lab { background: var(--panel); border: 1px solid var(--line); border-radius: 13px; padding: 22px; display: grid; gap: 14px; max-width: 760px; }
+.labrow { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+.lab select, .labparams input { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font: 14px inherit; }
+.labmeta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.labmeta h3 { margin: 0; }
+.labmeta .pill { margin-top: 0; }
+.labparams { display: flex; gap: 14px; flex-wrap: wrap; }
+.labparams label { display: grid; gap: 5px; color: var(--muted); font-size: 13px; }
+.labparams input { width: 190px; }
+.console { background: #080d0b; border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-height: 120px; color: #b7c9bd; font: 13px/1.7 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow: auto; }
+.resultbox { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.resultbox dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.resultbox dt { color: var(--muted); }
+.resultbox dd { margin: 0; word-break: break-word; }
+.tiny { font-size: 12px; }
 footer { border-top: 1px solid var(--line); padding: 28px 0 42px; color: var(--muted); font-size: 13px; margin-top: 40px; }
 .foot { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 @media (max-width: 860px) {

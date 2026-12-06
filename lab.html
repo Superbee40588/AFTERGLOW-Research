@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Interactive Lab - run documented research primitives in the browser and inspect real results.">
+<title>Interactive Lab - AFTERGLOW Research</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="index.html">Home</a><a href="research.html">Research</a><a href="dashboard.html">Dashboard</a><a href="docs.html">Documents</a><a href="changelog.html">Changelog</a><a href="about.html">About</a><a class="on" href="lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Interactive lab</div>
+    <h1>Run the primitives.<br><span class="grn">Read the real result.</span></h1>
+    <p class="lead">Each entry below is either the documented 14.04 arithmetic executed as a model, a real
+      operation in this browser, or a primitive that needs the native PS4 client. The method is shown on
+      every result - nothing is labelled a kernel test unless it ran on a console.</p>
+  </section>
+
+  <section>
+    <div class="head"><div><div class="eyebrow">01 / Primitive</div><h2>Select and configure</h2></div>
+      <p>Parameters are validated before execution. Browser-model tests never touch a console.</p></div>
+    <div class="lab">
+      <label class="labrow">Primitive
+        <select id="lab-prim"></select>
+      </label>
+      <div class="labmeta">
+        <h3 id="lab-title"></h3>
+        <span id="lab-kind" class="pill dim"></span>
+        <a id="lab-doc" class="muted" href="#">research note</a>
+      </div>
+      <p id="lab-desc" class="muted"></p>
+      <div id="lab-params" class="labparams"></div>
+      <button id="lab-run" class="btn primary" type="button">Run Test</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="head"><div><div class="eyebrow">02 / Console</div><h2>Live execution</h2></div></div>
+    <pre id="lab-out" class="console" aria-live="polite"></pre>
+  </section>
+
+  <section>
+    <div class="head"><div><div class="eyebrow">03 / Result</div><h2>Structured result</h2></div>
+      <p>Stored in this browser only (last 50). Nothing is uploaded.</p></div>
+    <div id="lab-result" class="resultbox"><p class="muted">Run a test to see its structured result.</p></div>
+    <div class="actions">
+      <button id="lab-export" class="btn" type="button" disabled>Download result JSON</button>
+      <button id="lab-submit" class="btn" type="button">Submit to research project</button>
+    </div>
+    <p class="muted tiny">Submitting opens a prefilled GitHub issue - the result becomes public on GitHub
+      only after you open the issue. Never includes device identifiers.</p>
+  </section>
+
+  <section>
+    <div class="head"><div><div class="eyebrow">04 / Evidence</div><h2>Import a client result</h2></div>
+      <p>JSON only, 256 KB max, validated before it is shown.</p></div>
+    <input id="lab-import" type="file" accept="application/json,.json">
+    <p id="lab-import-note" class="muted"></p>
+  </section>
+
+  <section>
+    <div class="head"><div><div class="eyebrow">05 / History</div><h2>Test history</h2></div>
+      <p>Newest first. Kept in this browser.</p></div>
+    <ul id="lab-history" class="rows"></ul>
+  </section>
+
+  <section>
+    <div class="notice"><strong>Compatibility notice:</strong> browser-model tests reflect documented
+      14.04 arithmetic and are not kernel execution. Native tests require a compatible PS4 and the
+      separate client; no firmware compatibility is assumed or claimed.</div>
+  </section>
+</main>
+
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div>
+<div class="wrap report" id="report">
+  <button id="report-open" class="btn small" type="button" aria-expanded="false">Report a problem</button>
+  <form id="report-form" hidden>
+    <label>Category
+      <select id="report-cat">
+        <option>broken documentation link</option>
+        <option>incorrect or outdated information</option>
+        <option>display / mobile layout</option>
+        <option>search problem</option>
+        <option>missing content</option>
+        <option>general suggestion</option>
+      </select>
+    </label>
+    <label>Page <input id="report-page" readonly></label>
+    <label>Description <textarea id="report-desc" rows="3" placeholder="Optional details..."></textarea></label>
+    <p id="report-detected" class="muted" hidden></p>
+    <div class="report-actions">
+      <a id="report-send" class="btn primary" href="#" target="_blank" rel="noopener">Open GitHub issue</a>
+      <span class="muted" id="report-preview"></span>
+    </div>
+  </form>
+</div>
+</footer>
+<script src="assets/lab.js"></script>
+<script src="assets/report.js"></script>
+<script src="assets/monitor.js"></script>
+</body>
+</html>
