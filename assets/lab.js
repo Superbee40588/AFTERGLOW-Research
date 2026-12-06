@@ -264,6 +264,43 @@
         };
       }
     },
+    "memory-pressure": {
+      title: "Memory pressure test (bounded)",
+      kind: "browser-native",
+      doc: "docs/03-webkit-memory-reliability.html",
+      desc: "Allocates 16 MiB chunks until allocation fails or the cap is reached, records the peak, then releases everything. On the PS4 this deliberately drives WebKit to its memory limit - the system memory dialog is the expected terminal symptom. Nothing is written to the console.",
+      params: [
+        { k: "cap", label: "cap (MiB)", def: 256, min: 16, max: 1024 }
+      ],
+      run: function (p) {
+        var bad = intBad(p.cap, 16, 1024, "cap");
+        if (bad) {
+          return { expected: "integer cap 16..1024 MiB", actual: "invalid parameter: " + bad,
+                   verdict: "FAIL", diag: "", data: { peakMiB: 0 } };
+        }
+        var held = [], chunk = 16, total = 0, failed = false;
+        var t0 = performance.now();
+        while (total + chunk <= p.cap) {
+          try {
+            var ab = new ArrayBuffer(chunk * 1024 * 1024);
+            var u = new Uint8Array(ab);
+            for (var i = 0; i < u.length; i += 4096) u[i] = 1;
+            held.push(ab);
+            total += chunk;
+          } catch (e) { failed = true; break; }
+        }
+        var ms = Math.round(performance.now() - t0);
+        held.length = 0;
+        return {
+          expected: "record the peak allocation and release it",
+          actual: "peak=" + total + "MiB" + (failed ? " (allocation failed)" : " (cap reached)")
+            + " duration=" + ms + "ms released=true",
+          verdict: total >= 16 ? "PASS" : "INCONCLUSIVE",
+          diag: "Deliberately stresses the browser heap; the system memory dialog is the expected terminal symptom on PS4. No kernel interaction.",
+          data: { peakMiB: total, capMiB: p.cap, failed: failed, ms: ms }
+        };
+      }
+    },
     "ab-alloc": {
       title: "Real browser allocation",
       kind: "browser-native",
