@@ -284,6 +284,21 @@
     firmware: firmware
   };
 
+  /* Console host launcher: the address lives in this browser only. */
+  var hostInput = document.getElementById("host-url");
+  if (hostInput) {
+    try { hostInput.value = localStorage.getItem("afterglow-host-url") || ""; } catch (e) {}
+    document.getElementById("host-save").addEventListener("click", function () {
+      try { localStorage.setItem("afterglow-host-url", hostInput.value.trim()); } catch (e) {}
+      document.getElementById("host-note").textContent = "saved in this browser";
+    });
+    document.getElementById("host-open").addEventListener("click", function () {
+      var v = hostInput.value.trim();
+      if (!v) { document.getElementById("host-note").textContent = "enter the host address first"; return; }
+      location.href = v;
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     bind();
     if (!el["wk-tests"]) return;

@@ -391,7 +391,15 @@ def build_pages(docs):
              '<span class="muted" id="wk-import-note"></span></div>'
              '<h3>History</h3><ul id="wk-history" class="rows"></ul>'
              '<script src="assets/webkit.js"></script></section>')
-    body += '<section><div class="head"><div><div class="eyebrow">01 / Stages</div><h2>Evidence levels</h2></div></div><p>%s</p></section>' % legend
+    body += ('<section><div class="head"><div><div class="eyebrow">00b / Host</div><h2>Console host</h2></div>'
+             '<p>Open the WebKit host that runs on your network. The address stays in this browser - it is never published.</p></div>'
+             '<div class="lab"><label class="labrow">Host URL '
+             '<input id="host-url" placeholder="http://192.168.1.x:8080/launch.html" spellcheck="false"></label>'
+             '<div class="actions"><button id="host-open" class="btn primary" type="button">Open host</button>'
+             '<button id="host-save" class="btn" type="button">Save address</button>'
+             '<span class="muted" id="host-note"></span></div>'
+             '<p class="muted tiny">Only works while the host is running on your network. Nothing is sent anywhere until you tap Open.</p></div></section>')
+    body += ('<section><div class="head"><div><div class="eyebrow">01 / Stages</div><h2>Evidence levels</h2></div></div><p>%s</p></section>' % legend)
     body += ('<section><div class="head"><div><div class="eyebrow">02 / Workbench</div><h2>Research findings</h2></div>'
              '<p>%d entries. Related kernel findings live in the <a href="docs/07-kernel-findings.html">kernel registry</a>.</p></div>'
              '<div class="tablewrap"><table class="bench"><thead><tr><th>ID</th><th>Component</th><th>Firmware</th>'
