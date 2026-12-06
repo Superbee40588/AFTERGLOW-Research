@@ -1,7 +1,7 @@
 # Kernel findings registry
 
 Every classified finding from the offline PS4 14.04 kernel audit, in ID order.
-Exported automatically from the approved research record on 2026-12-06 05:44.
+Exported automatically from the approved research record on 2026-12-06 05:55.
 
 Status legend: **SAFE/FIXED** and **SAFE/BOUNDED** mean no demonstrated
 defect under the stated assumptions; **SUSPICIOUS** means a specific
@@ -152,6 +152,36 @@ demonstrated unsafe data flow. Addresses are relative to the verified
 **Validation:** 176 functions walked (was 119) and still exactly 14 unique copy sites
 
 **Unresolved:** New sites appear only if the graph or boundaries change
+
+## I034 - SAFE
+
+**Question:** Deref 0x70ad09 [rax+0xb40] may read user-influenced data
+
+**Evidence:** rax=[rbp-0x1c8]; the struct at rbp-0x1d0 is passed by address to kernel calls at 0x709dc2/0x709e14/0x70a153/0x70a265/0x70a355/0x70a727/0x70acbf and its only direct store is mov byte [rbp-0x1d0] ; 0
+
+**Validation:** SAFE - no user pointer reaches the struct; the compare is against a memory-size constant
+
+**Unresolved:** Exact object type is unsymbolized
+
+## I035 - SAFE
+
+**Question:** Deref 0x70b18f [rax+0x28] may use unvalidated lookup output
+
+**Evidence:** rax=[rbp-0x48] is written by lookup 0x6f65f0 called at 0x70b166 with id=[r15+0xc] and type 0x8002; eax is tested and the error path branches at 0x70b173 before the deref; [rax+0x28] is passed to mtx_lock 0x72b840
+
+**Validation:** SAFE - kernel-owned object; user controls only the id
+
+**Unresolved:** Whether the lookup can return success with a NULL out pointer (would be a kernel NULL deref panic)
+
+## I036 - SAFE
+
+**Question:** User qwords [rbp-0x278] and [rbp-0x290] passed to 0x70aec0 may be dereferenced as kernel pointers
+
+**Evidence:** At 0x70a55b rdx=[rbp-0x278] and rcx=[rbp-0x290]; inside 0x70aec0 they are rbx=rdx (0x70aee6) and r14=rcx (0x70aedc)
+
+**Validation:** SAFE - no [rbx]/[r14] memory operand exists in the function; both flow only into copy-helper arguments and into the user destination of the 0x70ba19 copyout
+
+**Unresolved:** Semantics of helper 0x6f72d0 (called with edx=0x3ffffff) not established
 
 ## I037 - SAFE-FIXED
 
@@ -432,4 +462,34 @@ demonstrated unsafe data flow. Addresses are relative to the verified
 **Validation:** SAFE/FIXED - lock held across the call
 
 **Unresolved:** a call into 0x70cff0 without the sx held
+
+## I065 - INCOMPLETE
+
+**Question:** The 0x8002 kid +0x28 is only ever zero-initialised, so the 0x6ffd20 destructor would destroy/free a NULL slot
+
+**Evidence:** ctor 0x6f2000 sets [kid+0x28]=0 at 0x6f2004 / writer found: 0x6f4e45 in fn 0x6f40d0 (real function start 0x6f40d0, verified by walking from the prologue) - rax=[rbp-0x2d8] where [rbp-0x2d8] is the out slot of createKid(0x8002) at 0x6f480c (edi=0x8002 at 0x6f4807, rcx=&[rbp-0x2d8] at 0x6f4800), and [rax+0x28]=rbx / rbx at that point = [[X+0x60]+0x28]: 0x6f4d57 mov rbx,[rax+0x60]; 0x6f4d9f mov rbx,[rbx+0x28] / destructor 0x6ffd20: mov rbx,[rdi+0x28]; test rbx,rbx; je epilogue; sx_xlock/sx_destroy/uma_zfree(zone 0x1afdf70,rbx) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** INCOMPLETE - +0x28 is not only zero-initialised (written at 0x6f4e45), but the provenance of [[X+0x60]+0x28] was not resolved to the ConnectionCB zone; whether the 0x6ffd20 free is of a valid ConSx is therefore not established
+
+**Unresolved:** the stored value is not a zone-0x1afdf70 allocation (wrong-zone free) or the destructor runs with +0x28==0
+
+## I066 - SAFE-BOUNDED
+
+**Question:** A 0x8004 kid can reach the destructor 0x703570 with +0x28 == 0, so sx_xlock(0) faults because there is no NULL check
+
+**Evidence:** ctor 0x6fc150 sets [kid+0x28]=0 at 0x6fc154 / the only store of a non-zero value is 0x6fd05f in 0x6fcb20, on the createKid(0x8004) success path (call 0x6fcfd8, test eax, je 0x6fd02e) / destructor 0x703570: rbx=[rdi+0x28]; [rdi+0x28]=0; call sx_xlock(rbx) with no test; sx_destroy; uma_zfree(zone 0x1afdf70) if !(flags&2) / the destructor runs once per kid after the id is released, so a second call is not reachable (releaseKid panics on lookup failure) / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/BOUNDED - no trigger found: every registered 0x8004 kid gets the ConnectionCB on the success path, and the field is cleared only by this destructor. Residual: if it were ever 0, sx_xlock(0) would fault (unlike 0x6ffd20, which checks)
+
+**Unresolved:** a registered 0x8004 kid whose +0x28 is 0 at destroy
+
+## I067 - SAFE-FIXED
+
+**Question:** A release-id caller (0x24eae0) outside ipmimgr runs without holding the registry entry lock
+
+**Evidence:** all 17 image-wide call sites of 0x24eae0 are immediately followed by 0x24eb70 (entry_unlock): 0x6c6d3->0x6c6dc, 0x6c803->0x6c80c, 0x6cee4->0x6ceed, 0xa7369->0xa7372, 0xa8baf->0xa8bb8, 0xe9e6d->0xe9e76, 0xe9f93->0xe9f9c, 0xea514->0xea51d, 0x11fecf->0x11fed8, 0x121c33->0x121c3c, 0x12208a->0x122093, 0x1b78b9->0x1b78c5, 0x1b7a50->0x1b7a59, 0x48a755->0x48a75e, 0x6f61fb->0x6f6204, 0x6f635b->0x6f636f, 0x6f6727->0x6f6742 / on each path the entry comes from a preceding lookup 0x24f1b0 or id_alloc 0x24e500 (which returns with the entry locked) / the earlier entry_unlock seen in linear order for 0xa7369/0xa8baf/0x11fecf/0x6f635b is non-dominating: 0xa72e0 verified by hand - the refcount>0 branch unlocks and returns at 0xa7343, the release path at 0xa7353 re-uses the still-held lock / kernel_1404.bin (base 0xffffffffca688000)
+
+**Validation:** SAFE/FIXED - every release-id call is paired with an immediate entry_unlock, which would panic if the lock were not held; no caller found without the entry lock
+
+**Unresolved:** a release-id call not followed by entry_unlock, or an unlock of an entry not locked on that path
 
