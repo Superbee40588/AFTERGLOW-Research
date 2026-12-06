@@ -381,8 +381,26 @@ def changelog_entries():
 
 def write(rel, data):
     p = os.path.join(OUT, rel)
-    os.makedirs(os.path.dirname(p), exist_ok=True) if os.path.dirname(p) else None
-    open(p, "w", encoding="utf-8", newline="\n").write(data)
+    if os.path.dirname(p):
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+    tmp = p + ".tmp"
+    with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(data)
+    for attempt in range(5):
+        try:
+            os.replace(tmp, p)
+            return
+        except OSError:
+            import time
+            time.sleep(0.5)
+    # A process (indexer/AV) can hold the destination against rename/delete
+    # while still allowing a truncating write. Fall back to that.
+    try:
+        with open(p, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(data)
+        os.remove(tmp)
+    except OSError:
+        raise OSError("could not write " + p)
 
 # --------------------------------------------------------------------------
 # validation

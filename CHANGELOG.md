@@ -10,3 +10,4 @@
 - 2026-12-06: Interactive Lab added: seven primitives (documented-arithmetic models, a real browser allocation test, and a native-only entry), live console, structured results, JSON export/import validation and local history. [site]
 - 2026-12-06: Lab engine hardening: rejected registry indexes are never indexed, boundary suite (9 cases), strict parameter and import validation, sanitized result fields, real allocation evidence with cleanup, and primitive method labels A/B/C. [site]
 - 2026-12-06: Lab native workflow added (validated test-configuration download, native test matrix N01-N07) and the PS4 client source; native build is blocked in this environment (no toolchain, no compiler). [site]
+- 2026-12-06: Published the kernel findings registry (classified findings) as docs/07-kernel-findings.md. [research]

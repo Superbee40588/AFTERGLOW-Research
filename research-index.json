@@ -54,6 +54,15 @@
       "date": "2026-12-06",
       "summary": "Summary of the offline 14.04 kernel audits published so far. Addresses, syscall\nnumbers and kernel internals are not published; see the publication policy.",
       "sha256": "8e2b44f19f7a6e2bf3d4c542952a34b63d496724b16b5093b3f9b2af9911c06a"
+    },
+    {
+      "slug": "07-kernel-findings",
+      "title": "Kernel findings registry",
+      "area": "research",
+      "status": "documented",
+      "date": "2026-12-06",
+      "summary": "Every classified finding from the offline PS4 14.04 kernel audit, in ID order.\nExported automatically from the approved research record on 2026-12-06 05:44.",
+      "sha256": "cc9380f194712094288818b6955f4e157f766d8c2e1505680e44c28f82f83719"
     }
   ]
 }
