@@ -489,6 +489,8 @@
     if (r.diag) logLine("< note:     " + r.diag);
 
     last = {
+      schema: "afterglow-lab-result/1",
+      labRevision: "2026-12-06",
       testId: "T-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
       primitive: key,
       title: pr.title,
@@ -572,6 +574,8 @@
      never be able to grow the history or carry markup into the page. */
   function sanitize(r) {
     return {
+      schema: String(r.schema || "").slice(0, 60),
+      labRevision: String(r.labRevision || "").slice(0, 60),
       testId: String(r.testId).slice(0, 80),
       primitive: String(r.primitive).slice(0, 60),
       title: String(r.title || "").slice(0, 120),

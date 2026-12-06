@@ -104,6 +104,12 @@ h2 { font-size: 26px; letter-spacing: -.03em; margin: 6px 0 12px; }
 .resultbox dt { color: var(--muted); }
 .resultbox dd { margin: 0; word-break: break-word; }
 .tiny { font-size: 12px; }
+.tablewrap { overflow-x: auto; }
+table.bench { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.bench th, table.bench td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+table.bench th { background: var(--panel2); white-space: nowrap; }
+table.bench td { color: var(--muted); }
+table.bench td b { color: var(--text); }
 .webkit { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #080d0b; }
 .webkit .bar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: #0d1512; border-bottom: 1px solid var(--line); font: 12px ui-monospace, Consolas, monospace; color: var(--muted); }
 .webkit .bar .dot { width: 9px; height: 9px; border-radius: 50%; background: #466052; }

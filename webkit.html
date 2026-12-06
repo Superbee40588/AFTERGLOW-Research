@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>WebKit - AFTERGLOW Research</title>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="index.html">Home</a><a href="research.html">Research</a><a href="dashboard.html">Dashboard</a><a href="docs.html">Documents</a><a href="webkit.html" class="on">WebKit</a><a href="changelog.html">Changelog</a><a href="about.html">About</a><a href="lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<section class="hero"><div class="eyebrow">WebKit research</div><h1>The browser side, tracked</h1><p class="lead">What is known about PS4 WebKit on 14.04, with the evidence source and the next experiment for each item. A fingerprint is not a vulnerability; a static finding is not a runtime confirmation.</p></section><section><div class="head"><div><div class="eyebrow">01 / Stages</div><h2>Evidence levels</h2></div></div><p><span class="pill dim">Non-destructive behaviour testing</span> <span class="pill dim">Static vulnerability research</span> <span class="pill dim">Browser fingerprinting</span> <span class="pill dim">Recovery / chain state</span> <span class="pill dim">Runtime vulnerability confirmation</span> </p></section><section><div class="head"><div><div class="eyebrow">02 / Workbench</div><h2>Research findings</h2></div><p>11 entries. Related kernel findings live in the <a href="docs/07-kernel-findings.html">kernel registry</a>.</p></div><div class="tablewrap"><table class="bench"><thead><tr><th>ID</th><th>Component</th><th>Firmware</th><th>Evidence source</th><th>Reproduction</th><th>Mitigation</th><th>Confidence</th><th>Next experiment</th><th>Related</th></tr></thead><tbody><tr><td><b>W01</b></td><td>WebProcess memory</td><td>14.04</td><td>Console-measured (operator) + static</td><td>Repeated probe loads end in the system memory dialog</td><td>Deduped module instances, batched logging, bounded work per load, retry backoff</td><td>high</td><td>Run the heap ladder in the PS4 browser and export the JSON</td><td>docs/03-webkit-memory-reliability.html; lab: webkit-env</td></tr><tr><td><b>W02</b></td><td>Module loading</td><td>14.04</td><td>Static + access log</td><td>core.js/int64.js fetched twice under two URLs</td><td>Single import specifier per module</td><td>high</td><td>Confirm on console that only one copy is fetched</td><td>docs/03-webkit-memory-reliability.html</td></tr><tr><td><b>W03</b></td><td>Diagnostic logging</td><td>14.04</td><td>Static + log duplication</td><td>Every line written twice</td><td>saySync sends exactly one request</td><td>high</td><td>none - closed in the host chain</td><td>docs/03-webkit-memory-reliability.html</td></tr><tr><td><b>W04</b></td><td>kqueue knote teardown (pipe)</td><td>14.04</td><td>Static kernel analysis</td><td>not reproduced - structurally excluded</td><td>none needed (knote owns a file reference)</td><td>high</td><td>none - closed</td><td>kernel registry I071; docs/02-14-04-kernel-audit.html</td></tr><tr><td><b>W05</b></td><td>dce kqfilter attach vs destructor</td><td>14.04</td><td>Static interleaving proof</td><td>not reproduced at runtime (needs instrumentation)</td><td>none - open</td><td>high for the interleavings, low for practical exploitability</td><td>conditional breakpoint at 0x50e110 matching the last-freed softc</td><td>kernel registry I070-I077; KQFILTER_DEVICE_AUDIT.md</td></tr><tr><td><b>W06</b></td><td>kevent changelist chunking</td><td>14.04</td><td>Static kernel analysis</td><td>bounded by min(nchanges, 8) into a 0x100 buffer</td><td>none needed</td><td>high</td><td>none - SAFE/BOUNDED</td><td>kernel registry (kevent chunk follow-up); lab: kevent-chunk</td></tr><tr><td><b>W07</b></td><td>jitshm_create privilege gate</td><td>14.04</td><td>Static kernel analysis</td><td>privilege check runs before allocations</td><td>none needed</td><td>high</td><td>none - SAFE/BOUNDED</td><td>kernel registry I085</td></tr><tr><td><b>W08</b></td><td>WebKit feature set</td><td>14.04</td><td>Browser test available, PS4 run pending</td><td>not yet run on the console</td><td>n/a</td><td>unknown on PS4</td><td>Open the lab on the PS4, run &#x27;WebKit feature fingerprint&#x27;, export JSON</td><td>lab: webkit-features</td></tr><tr><td><b>W09</b></td><td>WebKit heap limit</td><td>14.04</td><td>Measured on desktop only (64 MiB ladder ok)</td><td>not yet run on the console</td><td>n/a</td><td>unknown on PS4</td><td>Run &#x27;WebKit environment + heap ladder&#x27; on the PS4 and export JSON</td><td>lab: webkit-env</td></tr><tr><td><b>W10</b></td><td>WebKit exploit chain source</td><td>14.04</td><td>Present in OneDrive (Mechs Webkit Beta, afterglow-g.js/jb-g.js/core.js/mem.js/launch.html, Nov 12-13) but unreadable as cloud placeholders</td><td>n/a</td><td>Hydrate OneDrive (&#x27;Always keep on this device&#x27;) to recover</td><td>files exist, contents unverified</td><td>Hydrate the OneDrive folder on a PC where the provider runs, then audit the chain</td><td>C:\Users\benso\OneDrive\Desktop\New folder (2)\ps4-1402-host\Mechs Webkit Beta\</td></tr><tr><td><b>W11</b></td><td>WebKit userland primitive</td><td>14.04</td><td>Reported established in prior engagement work (documented), chain source currently unavailable</td><td>not re-run this session</td><td>n/a</td><td>documented, not independently re-verified</td><td>Recover W10 and re-run the chain on the console</td><td>docs/04-status-and-open-questions.html</td></tr></tbody></table></div></section><section><div class="notice"><strong>Console evidence notice:</strong> entries marked pending need a run on the PS4 browser. Open the <a href="lab.html">Interactive Lab</a> on the console, run the named test, and export the JSON - results are never fabricated here.</div></section>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div>
+<div class="wrap report" id="report">
+  <button id="report-open" class="btn small" type="button" aria-expanded="false">Report a problem</button>
+  <form id="report-form" hidden>
+    <label>Category
+      <select id="report-cat">
+        <option>broken documentation link</option>
+        <option>incorrect or outdated information</option>
+        <option>display / mobile layout</option>
+        <option>search problem</option>
+        <option>missing content</option>
+        <option>general suggestion</option>
+      </select>
+    </label>
+    <label>Page <input id="report-page" readonly></label>
+    <label>Description <textarea id="report-desc" rows="3" placeholder="Optional details..."></textarea></label>
+    <p id="report-detected" class="muted" hidden></p>
+    <div class="report-actions">
+      <a id="report-send" class="btn primary" href="#" target="_blank" rel="noopener">Open GitHub issue</a>
+      <span class="muted" id="report-preview"></span>
+    </div>
+  </form>
+</div>
+</footer>
+<script src="assets/report.js"></script>
+<script src="assets/monitor.js"></script>
+</body>
+</html>

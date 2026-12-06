@@ -170,8 +170,8 @@ def load_docs():
 # shared page shell
 # --------------------------------------------------------------------------
 NAV = [("index.html", "Home"), ("research.html", "Research"), ("dashboard.html", "Dashboard"),
-       ("docs.html", "Documents"), ("changelog.html", "Changelog"), ("about.html", "About"),
-       ("lab.html", "Lab")]
+       ("docs.html", "Documents"), ("webkit.html", "WebKit"), ("changelog.html", "Changelog"),
+       ("about.html", "About"), ("lab.html", "Lab")]
 
 def page(title, active, body, prefix=""):
     nav = "".join('<a href="%s%s"%s>%s</a>' % (prefix, h, ' class="on"' if h == active else "", t)
@@ -350,6 +350,44 @@ def build_pages(docs):
     body += '<section><h2>Published documents</h2><ul class="rows">%s</ul></section>' % "".join(
         '<li><a href="docs/%s.html">%s</a></li>' % (d["slug"], html.escape(d["title"])) for d in docs)
     write("about.html", page("About", "about.html", body))
+
+    # ---- webkit research workbench
+    wf = []
+    wp = os.path.join(ROOT, "data", "webkit-findings.json")
+    if os.path.exists(wp):
+        try:
+            wf = json.load(open(wp, encoding="utf-8"))
+        except Exception:
+            wf = []
+    stages = {"fingerprint": "Browser fingerprinting", "non-destructive": "Non-destructive behaviour testing",
+              "static": "Static vulnerability research", "runtime": "Runtime vulnerability confirmation",
+              "kernel": "Kernel research", "recovery": "Recovery / chain state"}
+    used = []
+    for f in wf:
+        if f.get("stage") and f["stage"] not in used:
+            used.append(f["stage"])
+    rows = "".join(
+        "<tr><td><b>%s</b></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
+        % (html.escape(f.get("id", "")), html.escape(f.get("component", "")),
+           html.escape(f.get("firmware", "")), html.escape(f.get("evidence", "")),
+           html.escape(f.get("repro", "")), html.escape(f.get("mitigation", "")),
+           html.escape(f.get("confidence", "")), html.escape(f.get("next", "")),
+           html.escape(f.get("related", "")))
+        for f in wf)
+    legend = "".join('<span class="pill dim">%s</span> ' % stages[s] for s in used)
+    body = hero("WebKit research", "The browser side, tracked",
+                "What is known about PS4 WebKit on 14.04, with the evidence source and the next experiment for each item. "
+                "A fingerprint is not a vulnerability; a static finding is not a runtime confirmation.")
+    body += '<section><div class="head"><div><div class="eyebrow">01 / Stages</div><h2>Evidence levels</h2></div></div><p>%s</p></section>' % legend
+    body += ('<section><div class="head"><div><div class="eyebrow">02 / Workbench</div><h2>Research findings</h2></div>'
+             '<p>%d entries. Related kernel findings live in the <a href="docs/07-kernel-findings.html">kernel registry</a>.</p></div>'
+             '<div class="tablewrap"><table class="bench"><thead><tr><th>ID</th><th>Component</th><th>Firmware</th>'
+             '<th>Evidence source</th><th>Reproduction</th><th>Mitigation</th><th>Confidence</th><th>Next experiment</th>'
+             '<th>Related</th></tr></thead><tbody>%s</tbody></table></div></section>') % (len(wf), rows)
+    body += ('<section><div class="notice"><strong>Console evidence notice:</strong> entries marked pending need a run '
+             'on the PS4 browser. Open the <a href="lab.html">Interactive Lab</a> on the console, run the named test, '
+             'and export the JSON - results are never fabricated here.</div></section>')
+    write("webkit.html", page("WebKit", "webkit.html", body))
 
     # ---- individual doc pages
     for d in docs:
