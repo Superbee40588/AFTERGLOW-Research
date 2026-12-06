@@ -8,3 +8,4 @@
 - 2026-12-06: WebKit memory-reliability work: eliminated duplicate module instances and double logging, batched diagnostics, added retry backoff. [research]
 - 2026-12-06: Maintenance engine: richer diagnosis (severity score, reproduction steps, recommendations, history links), pre-repair backups with automatic rollback, accumulating approval queue, reliability alerts; monitoring adds resource errors, performance timings and search-failure counts with no personal data. [site]
 - 2026-12-06: Interactive Lab added: seven primitives (documented-arithmetic models, a real browser allocation test, and a native-only entry), live console, structured results, JSON export/import validation and local history. [site]
+- 2026-12-06: Lab engine hardening: rejected registry indexes are never indexed, boundary suite (9 cases), strict parameter and import validation, sanitized result fields, real allocation evidence with cleanup, and primitive method labels A/B/C. [site]

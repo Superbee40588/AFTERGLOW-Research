@@ -17,25 +17,79 @@
       title: "Registry capacity and id split",
       kind: "browser-model",
       doc: "docs/02-14-04-kernel-audit.html",
-      desc: "Applies the documented id-registry arithmetic: capacity = blocks << 7 (max 0x1000 entries), index = id & 0x1fff, block = index >> 7, slot = (index & 0x7f) * 0x30.",
+      desc: "Applies the documented id-registry arithmetic: capacity = blocks << 7 (max 0x1000 entries), index = id & 0x1fff, block = index >> 7, slot = (index & 0x7f) * 0x30. A rejected index is never indexed.",
       params: [
-        { k: "blocks", label: "block count", def: 1, min: 1, max: 0x20 },
+        { k: "blocks", label: "block count", def: 1, min: 0, max: 0x20 },
         { k: "id", label: "kid id (16-bit)", def: 0xfff, min: 0, max: 0xffff }
       ],
       run: function (p) {
+        var bad = intBad(p.blocks, 0, 0x20, "blocks") || intBad(p.id, 0, 0xffff, "id");
+        if (bad) {
+          return { expected: "integer blocks 0..0x20 and id 0..0xffff",
+                   actual: "invalid parameter: " + bad + " - no arithmetic performed",
+                   verdict: "FAIL", diag: "",
+                   data: { invalid: true, permitted: false, indexed: false, inside: false } };
+        }
         var cap = (p.blocks << 7) >>> 0;
         var index = p.id & 0x1fff;
-        var block = index >> 7;
-        var slot = (index & 0x7f) * 0x30;
-        var inCap = index < cap;
-        var blockOk = block < 0x20;
-        var slotOk = slot + 0x30 <= 0x1800;
-        var pass = (!inCap || (blockOk && slotOk));
+        var inside = index < cap;                       /* bounds check only */
+        var block = inside ? (index >> 7) : null;        /* computed only if permitted */
+        var slot = inside ? ((index & 0x7f) * 0x30) : null;
+        var blockOk = inside ? (block < 0x20) : null;
+        var slotOk = inside ? (slot + 0x30 <= 0x1800) : null;
+        var permitted = !!(inside && blockOk && slotOk);
+        var indexed = inside;                           /* indexing was attempted */
+        var pass = inside ? permitted : true;            /* rejection is the safe outcome */
+        var lines = [
+          "calculated: capacity=" + hex(cap) + " index=" + hex(index),
+          "bounds: " + (inside ? "inside capacity" : "REJECTED before indexing"),
+          inside ? ("indexed: block=" + block + " slot=" + hex(slot) + " blockOk=" + blockOk + " slotOk=" + slotOk)
+                 : "indexed: no - block/slot not computed",
+          "access: " + (permitted ? "permitted" : "not permitted")
+        ];
         return {
-          expected: "index " + hex(index) + (inCap ? " < capacity " + hex(cap) : " >= capacity " + hex(cap)) + " -> " + (inCap ? "indexes block<0x20 and slot fits 0x1800" : "rejected before indexing"),
-          actual: "block=" + block + " slot=" + hex(slot) + " inCap=" + inCap + " blockOk=" + blockOk + " slotOk=" + slotOk,
+          expected: "index is rejected when >= capacity; otherwise it stays within block < 0x20 and slot + 0x30 <= 0x1800",
+          actual: lines.join(" | "),
           verdict: pass ? "PASS" : "FAIL",
-          diag: "packed id = (generation << 13) | index; generation is 3 bits, so it wraps every 8 recycles (ABA returns a live object of the same type)."
+          diag: "packed id = (generation << 13) | index; generation is 3 bits, so it wraps every 8 recycles (ABA returns a live object of the same type).",
+          data: { capacity: cap, index: index, inside: inside, permitted: permitted,
+                  indexed: indexed, invalid: false }
+        };
+      }
+    },
+    "reg-capacity-suite": {
+      title: "Registry boundary suite (9 cases)",
+      kind: "browser-model",
+      doc: "docs/02-14-04-kernel-audit.html",
+      desc: "Runs the documented registry arithmetic over the boundary cases: first/last valid index, first invalid, maximum documented index, zero blocks, maximum capacity, negative id, oversized id and an invalid parameter type. PASS only if every case matches its expected outcome.",
+      params: [],
+      run: function () {
+        var cases = [
+          { n: "first valid index", p: { blocks: 1, id: 0 }, want: "permitted" },
+          { n: "last valid index", p: { blocks: 1, id: 0x7f }, want: "permitted" },
+          { n: "first invalid index", p: { blocks: 1, id: 0x80 }, want: "rejected" },
+          { n: "maximum documented index", p: { blocks: 0x20, id: 0xffff }, want: "rejected" },
+          { n: "zero blocks", p: { blocks: 0, id: 0 }, want: "rejected" },
+          { n: "maximum permitted capacity", p: { blocks: 0x20, id: 0xfff }, want: "permitted" },
+          { n: "invalid negative id", p: { blocks: 1, id: -1 }, want: "invalid" },
+          { n: "oversized id", p: { blocks: 0x20, id: 0x1ffff }, want: "invalid" },
+          { n: "invalid parameter type", p: { blocks: "1", id: 127 }, want: "invalid" }
+        ];
+        var lines = [], bad = 0;
+        cases.forEach(function (c) {
+          var r = PRIMS["reg-capacity"].run(c.p);
+          var got = r.data.invalid ? "invalid"
+            : (r.data.permitted ? "permitted" : (r.data.inside ? "inside-not-permitted" : "rejected"));
+          var ok = got === c.want;
+          if (!ok) bad++;
+          lines.push((ok ? "ok " : "BAD ") + c.n + ": want " + c.want + " got " + got);
+        });
+        return {
+          expected: "all 9 boundary cases match the documented arithmetic",
+          actual: (cases.length - bad) + "/" + cases.length + " cases matched",
+          verdict: bad ? "FAIL" : "PASS",
+          diag: lines.join(" | "),
+          data: { cases: cases.length, failed: bad }
         };
       }
     },
@@ -121,24 +175,35 @@
         { k: "mb", label: "size (MiB)", def: 32, min: 1, max: 512 }
       ],
       run: function (p) {
+        var bad = intBad(p.mb, 1, 512, "mb");
+        if (bad) {
+          return { expected: "integer size 1..512 MiB", actual: "invalid parameter: " + bad,
+                   verdict: "FAIL", diag: "", data: { ok: false } };
+        }
         var bytes = p.mb * 1024 * 1024;
         var t0 = performance.now();
-        var ab = null, err = "";
+        var ab = null, u8 = null, err = "";
         try {
           ab = new ArrayBuffer(bytes);
-          var u8 = new Uint8Array(ab);
+          u8 = new Uint8Array(ab);
           for (var i = 0; i < bytes; i += 4096) u8[i] = 1;
         } catch (e) {
           err = (e && e.name) || String(e);
         }
         var ms = Math.round(performance.now() - t0);
         var ok = !!ab;
+        /* cleanup: drop every reference; the buffer is GC-managed */
+        u8 = null;
         ab = null;
         return {
-          expected: "a " + bytes + "-byte allocation either succeeds or fails cleanly",
-          actual: ok ? ("allocated " + p.mb + " MiB and touched it in " + ms + " ms") : ("clean failure: " + err + " after " + ms + " ms"),
+          expected: "the " + bytes + "-byte allocation succeeds and is released",
+          actual: "requested=" + bytes + " success=" + ok
+            + (ok ? "" : " reason=" + err)
+            + " cleanup=references dropped (GC-managed)"
+            + " duration=" + ms + " ms method=browser-native",
           verdict: ok ? "PASS" : "INCONCLUSIVE",
-          diag: "This measures this browser build's real heap limit; PS4 WebKit has no heap API, so this is the only direct memory measurement the project has."
+          diag: "This measures this browser build's real heap limit; PS4 WebKit has no heap API, so this is the only direct memory measurement the project has. It does not test kernel allocation.",
+          data: { requestedBytes: bytes, ok: ok, cleanup: "references dropped", ms: ms }
         };
       }
     },
@@ -189,6 +254,11 @@
   };
 
   function hex(n) { return "0x" + (n >>> 0).toString(16); }
+  function intBad(v, lo, hi, name) {
+    if (typeof v !== "number" || !isFinite(v) || Math.floor(v) !== v) return name + " is not an integer";
+    if (v < lo || v > hi) return name + " is out of range " + lo + ".." + hi;
+    return "";
+  }
 
   var history = loadHistory();
 
@@ -241,9 +311,14 @@
 
   function show(key) {
     var pr = opt(key);
+    var CLS = {
+      "browser-native": "A - executable browser test",
+      "browser-model": "B - documented arithmetic model",
+      "ps4-client": "C - native PS4 client required"
+    };
     el.title.textContent = pr.title;
     el.desc.textContent = pr.desc;
-    el.kind.textContent = "method: " + pr.kind;
+    el.kind.textContent = "method: " + (CLS[pr.kind] || pr.kind);
     el.kind.className = "pill " + (pr.kind === "ps4-client" ? "bad" : pr.kind === "browser-native" ? "warn" : "dim");
     el.doc.href = pr.doc;
     el.params.textContent = "";
@@ -360,6 +435,38 @@
   }
 
   var MAX_IMPORT = 256 * 1024;
+  function validateResult(r) {
+    if (!r || typeof r !== "object" || Array.isArray(r)) return "not a JSON object";
+    var types = { testId: "string", primitive: "string", verdict: "string", method: "string", timestamp: "string" };
+    for (var k in types) {
+      if (typeof r[k] !== types[k]) return "field " + k + " must be a " + types[k];
+    }
+    if (!opt(r.primitive)) return "unknown primitive " + r.primitive;
+    if (["PASS", "FAIL", "INCONCLUSIVE"].indexOf(r.verdict) < 0) return "verdict must be PASS, FAIL or INCONCLUSIVE";
+    if (["browser-model", "browser-native", "ps4-client"].indexOf(r.method) < 0) return "unknown method " + r.method;
+    if (isNaN(Date.parse(r.timestamp))) return "timestamp is not a date";
+    if (JSON.stringify(r).length > 20000) return "record is too large";
+    return "";
+  }
+  /* Keep only known fields, as strings with hard caps: an imported file must
+     never be able to grow the history or carry markup into the page. */
+  function sanitize(r) {
+    return {
+      testId: String(r.testId).slice(0, 80),
+      primitive: String(r.primitive).slice(0, 60),
+      title: String(r.title || "").slice(0, 120),
+      firmware: String(r.firmware || "").slice(0, 120),
+      method: r.method,
+      inputs: (r.inputs && typeof r.inputs === "object") ? r.inputs : {},
+      expected: String(r.expected || "").slice(0, 500),
+      actual: String(r.actual || "").slice(0, 500),
+      verdict: r.verdict,
+      timestamp: r.timestamp,
+      durationMs: Number(r.durationMs) || 0,
+      diagnostics: String(r.diagnostics || "").slice(0, 800),
+      limitations: String(r.limitations || "").slice(0, 300)
+    };
+  }
   function importResult(file) {
     el.importNote.textContent = "";
     if (!file) return;
@@ -369,15 +476,14 @@
     rd.onload = function () {
       var r;
       try { r = JSON.parse(rd.result); } catch (e) { el.importNote.textContent = "Rejected: not valid JSON."; return; }
-      var need = ["testId", "primitive", "verdict", "method", "timestamp"];
-      var miss = need.filter(function (k) { return !(k in r); });
-      if (miss.length) { el.importNote.textContent = "Rejected: missing field(s) " + miss.join(", ") + "."; return; }
-      if (!opt(r.primitive)) { el.importNote.textContent = "Rejected: unknown primitive " + esc(r.primitive) + "."; return; }
-      history.push(r);
+      var why = validateResult(r);
+      if (why) { el.importNote.textContent = "Rejected: " + why + "."; return; }
+      var clean = sanitize(r);
+      history.push(clean);
       saveHistory();
       renderHistory();
-      renderResult(r);
-      el.importNote.textContent = "Imported " + r.testId + " as evidence (not published). Review it in the result panel.";
+      renderResult(clean);
+      el.importNote.textContent = "Imported " + clean.testId + " as evidence (not published). Review it in the result panel.";
     };
     rd.readAsText(file);
   }
