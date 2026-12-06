@@ -7,5 +7,5 @@ $git = "C:\Users\benso\AppData\Local\Programs\@codebufffreebuff-desktop\resource
 if (-not (Test-Path $py)) { $py = "python" }
 if (-not (Test-Path $git)) { $git = "git" }
 $env:AFTERGLOW_GIT = $git
-& $py (Join-Path $dir "tools\publish_hourly.py")
+& $py (Join-Path $dir "publish_hourly.py")
 exit $LASTEXITCODE
