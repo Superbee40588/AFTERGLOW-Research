@@ -362,8 +362,9 @@ def build_pages(docs):
     # ---- machine-readable index
     idx = [{"slug": d["slug"], "title": d["title"], "area": d["area"], "status": d["status"],
             "date": d["date"], "summary": d["summary"], "sha256": d["sha"]} for d in docs]
-    open(INDEX, "w", encoding="utf-8").write(json.dumps({"generated": datetime.datetime.now().isoformat(timespec="seconds"),
-                                                        "documents": idx}, indent=2))
+    as_of = max((d["date"] for d in docs), default="")
+    open(INDEX, "w", encoding="utf-8", newline="\n").write(
+        json.dumps({"as_of": as_of, "documents": idx}, indent=2))
     return idx
 
 def changelog_entries():
