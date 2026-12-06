@@ -387,6 +387,32 @@ def build_pages(docs):
     body += ('<section><div class="notice"><strong>Console evidence notice:</strong> entries marked pending need a run '
              'on the PS4 browser. Open the <a href="lab.html">Interactive Lab</a> on the console, run the named test, '
              'and export the JSON - results are never fabricated here.</div></section>')
+
+    # ---- 14.04 reconstruction panel (research metadata, never executable)
+    fp = os.path.join(ROOT, "data", "webkit-1404.json")
+    if os.path.exists(fp):
+        try:
+            f14 = json.load(open(fp, encoding="utf-8"))
+        except Exception:
+            f14 = None
+        if f14:
+            cats = "".join(
+                "<tr><td><b>%s</b></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>"
+                % (html.escape(c.get("id", "")), html.escape(c.get("name", "")),
+                   html.escape(c.get("firmware", "")), html.escape(c.get("status", "")),
+                   html.escape(c.get("detail", "")))
+                for c in f14.get("categories", []))
+            sec = ('<section><div class="head"><div><div class="eyebrow">03 / 14.04</div>'
+                   '<h2>%s</h2></div><p>%s</p></div>'
+                   '<div class="tablewrap"><table class="bench"><thead><tr><th>ID</th><th>Category</th>'
+                   '<th>Firmware</th><th>Status</th><th>Detail</th></tr></thead><tbody>%s</tbody></table></div>'
+                   '<p class="muted">Missing dependencies: %s</p>'
+                   '<p class="muted">Open questions: %s</p></section>' % (
+                       html.escape(f14.get("title", "14.04 reconstruction")),
+                       html.escape(f14.get("note", "")), cats,
+                       html.escape(", ".join(f14.get("missing_dependencies", [])) or "none"),
+                       html.escape("; ".join(f14.get("open_questions", [])))))
+            body += sec
     write("webkit.html", page("WebKit", "webkit.html", body))
 
     # ---- individual doc pages

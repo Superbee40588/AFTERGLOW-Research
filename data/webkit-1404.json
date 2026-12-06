@@ -1,0 +1,46 @@
+{
+  "title": "14.04 reconstruction",
+  "note": "Research metadata only - not an executable exploit profile.",
+  "categories": [
+    {
+      "id": "cat1",
+      "name": "MECHS source data",
+      "firmware": "13.00-14.02",
+      "status": "VERIFIED",
+      "detail": "Recovered from USB, 52 files independently hash-verified (52/52)."
+    },
+    {
+      "id": "cat2",
+      "name": "Public 14.04 WebKit measurements",
+      "firmware": "14.04",
+      "status": "UNVERIFIED",
+      "detail": "Third-party table from the public afterglow repo (wk_* values, pivot_view_sp 0x38). Not verified on this console; file no longer on disk."
+    },
+    {
+      "id": "cat3",
+      "name": "14.04 kernel constants",
+      "firmware": "14.04",
+      "status": "VERIFIED",
+      "detail": "anchor 0xe6c30; swap_rbp 0xa81418; prison0 0x1a5c110; rootvnode 0x2136e90 - from this project's audit against the verified dump (registry I012/I013)."
+    },
+    {
+      "id": "cat4",
+      "name": "Session history values",
+      "firmware": "14.04",
+      "status": "NOT_FOUND",
+      "detail": "OpenCode local data contains no FW_PROFILES[\"14.04\"], pivot_view_sp or kernel constant records."
+    },
+    {
+      "id": "cat5",
+      "name": "Console execution",
+      "firmware": "14.04",
+      "status": "NOT_EXECUTED",
+      "detail": "No 14.04 chain was run; no console result exists."
+    }
+  ],
+  "missing_dependencies": ["hx_kevent.js (imported by sp_hx_krw.js)"],
+  "open_questions": [
+    "Which public 14.04 WebKit values are correct for this console?",
+    "Does the 14.04 kernel have a reachable entry primitive? (unconfirmed)"
+  ]
+}
