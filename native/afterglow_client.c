@@ -25,7 +25,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/event.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <sys/sysctl.h>
@@ -33,6 +32,19 @@
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
+
+/* The OpenOrbis SDK does not ship <sys/event.h> (kqueue). The kevent test is
+   compiled only where the header exists; everywhere else it reports
+   NOT_EXECUTED instead of failing the build. */
+#if defined(__has_include)
+#  if __has_include(<sys/event.h>)
+#    include <sys/event.h>
+#    define HAVE_KQUEUE 1
+#  endif
+#endif
+#ifndef HAVE_KQUEUE
+#  define HAVE_KQUEUE 0
+#endif
 
 #define CONFIG_DIR "/data/afterglow"
 #define INBOX   CONFIG_DIR "/inbox"
@@ -238,6 +250,14 @@ static int t_alloc(const Params *p, Result *r)
 
 static int t_kevent(const Params *p, Result *r)
 {
+#if !HAVE_KQUEUE
+    (void)p;
+    strcpy(r->verdict, "NOT_EXECUTED");
+    snprintf(r->actual, sizeof(r->actual),
+             "this SDK has no <sys/event.h>, so kqueue cannot be called");
+    strcpy(r->limitations, "Build-time guarded; needs an SDK with kqueue.");
+    return 0;
+#else
     int n = p->nchanges > 0 ? p->nchanges : 2;
     if (n > 8) n = 8;
     int kq = kqueue();
@@ -266,6 +286,7 @@ static int t_kevent(const Params *p, Result *r)
     strcpy(r->verdict, rv == 0 ? "PASS" : "FAIL");
     strcpy(r->limitations, "Exercises the changelist copy path only; no kernel state is retained.");
     return 0;
+#endif
 }
 
 static int t_not_executed(const Params *p, Result *r)
