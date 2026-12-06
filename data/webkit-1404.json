@@ -42,5 +42,15 @@
   "open_questions": [
     "Which public 14.04 WebKit values are correct for this console?",
     "Does the 14.04 kernel have a reachable entry primitive? (unconfirmed)"
+  ],
+  "history": [
+    { "date": "2026-11-12/13", "event": "MECHS WebKit Beta host built (14.02-era chain, 52-file folder)" },
+    { "date": "2026-12-06", "event": "E: volume failed and the analysis workspace was lost" },
+    { "date": "2026-12-06", "event": "Kernel dump restored and verified (SHA-256 02a24fef...)" },
+    { "date": "2026-12-06", "event": "USB recovery: full MECHS host folder copied, 52/52 files hash-verified" },
+    { "date": "2026-12-06", "event": "Prior session transcript recovered (3,288 messages, 'Improving Mechs Webkit Beta')" },
+    { "date": "2026-12-06", "event": "Workspace mirror reconciled: 281 mirror files vs 634 current (2 only in mirror)" },
+    { "date": "2026-12-06", "event": "Public 14.04 WebKit table preserved with source attribution" },
+    { "date": "2026-12-06", "event": "Missing: hx_kevent.js; no runnable 14.04 chain exists" }
   ]
 }

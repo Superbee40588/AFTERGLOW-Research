@@ -413,6 +413,11 @@ def build_pages(docs):
                        html.escape(", ".join(f14.get("missing_dependencies", [])) or "none"),
                        html.escape("; ".join(f14.get("open_questions", [])))))
             body += sec
+            hist = "".join("<li><b>%s</b> &mdash; %s</li>" % (html.escape(h.get("date", "")), html.escape(h.get("event", "")))
+                           for h in f14.get("history", []))
+            if hist:
+                body += ('<section><div class="head"><div><div class="eyebrow">04 / History</div>'
+                         '<h2>Recovery timeline</h2></div></div><ul class="rows">%s</ul></section>' % hist)
     write("webkit.html", page("WebKit", "webkit.html", body))
 
     # ---- individual doc pages
