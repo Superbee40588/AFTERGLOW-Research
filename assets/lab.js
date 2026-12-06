@@ -208,6 +208,62 @@
         };
       }
     },
+    "webkit-features": {
+      title: "WebKit feature fingerprint",
+      kind: "browser-native",
+      doc: "docs/03-webkit-memory-reliability.html",
+      desc: "Detects which JavaScript/WebKit features this engine actually supports (ES levels, typed arrays, WASM, Workers, SharedArrayBuffer, storage, async). Run it on the console to characterise its WebKit precisely - useful for knowing what the chain can rely on.",
+      params: [],
+      run: function () {
+        var F = [
+          ["let/const", function () { try { new Function("let x=1;const y=2;return x+y")(); return true; } catch (e) { return false; } }],
+          ["arrow", function () { try { return new Function("return (()=>1)()")() === 1; } catch (e) { return false; } }],
+          ["class", function () { try { return new Function("class A{constructor(){this.x=1}} return new A().x")() === 1; } catch (e) { return false; } }],
+          ["template literal", function () { try { return new Function("return `a${1}b`")() === "a1b"; } catch (e) { return false; } }],
+          ["Promise", function () { return typeof Promise === "function"; }],
+          ["async/await", function () { try { new Function("return async function(){}"); return true; } catch (e) { return false; } }],
+          ["Proxy", function () { return typeof Proxy === "function"; }],
+          ["Symbol", function () { return typeof Symbol === "function"; }],
+          ["Map/Set", function () { return typeof Map === "function" && typeof Set === "function"; }],
+          ["WeakMap", function () { return typeof WeakMap === "function"; }],
+          ["BigInt", function () { return typeof BigInt === "function"; }],
+          ["Array.from", function () { return typeof Array.from === "function"; }],
+          ["Object.assign", function () { return typeof Object.assign === "function"; }],
+          ["String.padStart", function () { return typeof "".padStart === "function"; }],
+          ["TypedArray", function () { return typeof Uint8Array === "function"; }],
+          ["DataView", function () { return typeof DataView === "function"; }],
+          ["ArrayBuffer", function () { return typeof ArrayBuffer === "function"; }],
+          ["WebAssembly", function () { return typeof WebAssembly === "object"; }],
+          ["SharedArrayBuffer", function () { return typeof SharedArrayBuffer !== "undefined"; }],
+          ["Atomics", function () { return typeof Atomics === "object"; }],
+          ["Worker", function () { return typeof Worker === "function"; }],
+          ["fetch", function () { return typeof fetch === "function"; }],
+          ["XMLHttpRequest", function () { return typeof XMLHttpRequest === "function"; }],
+          ["URLSearchParams", function () { return typeof URLSearchParams === "function"; }],
+          ["localStorage", function () { try { return !!window.localStorage; } catch (e) { return false; } }],
+          ["FileReader", function () { return typeof FileReader === "function"; }],
+          ["Blob", function () { return typeof Blob === "function"; }],
+          ["TextEncoder", function () { return typeof TextEncoder === "function"; }],
+          ["CustomEvent", function () { return typeof CustomEvent === "function"; }],
+          ["performance.now", function () { return !!(window.performance && performance.now); }]
+        ];
+        var map = {}, ok = 0;
+        F.forEach(function (f) { var v = false; try { v = !!f[1](); } catch (e) { v = false; } map[f[0]] = v; if (v) ok++; });
+        var m = /PlayStation 4\/(\d+\.\d+)/.exec(navigator.userAgent || "");
+        return {
+          expected: "report what this engine supports (informational)",
+          actual: (m ? ("PS4 firmware " + m[1] + " | ") : "not a PS4 UA | ")
+            + ok + "/" + F.length + " features"
+            + " | es6=" + (map["class"] && map["Promise"] && map["Symbol"] ? "yes" : "partial")
+            + " wasm=" + (map["WebAssembly"] ? "yes" : "no")
+            + " sab=" + (map["SharedArrayBuffer"] ? "yes" : "no")
+            + " worker=" + (map["Worker"] ? "yes" : "no"),
+          verdict: "PASS",
+          diag: JSON.stringify(map),
+          data: { firmware: m ? m[1] : "", features: map, supported: ok, total: F.length }
+        };
+      }
+    },
     "ab-alloc": {
       title: "Real browser allocation",
       kind: "browser-native",
@@ -601,6 +657,13 @@
 
   fillPrims();
   show(el.prim.value);
+  var fwEl = document.getElementById("lab-fw");
+  if (fwEl) {
+    var m = /PlayStation 4\/(\d+\.\d+)/.exec(navigator.userAgent || "");
+    fwEl.textContent = m
+      ? ("Running on a PlayStation 4, firmware " + m[1] + " (WebKit " + (navigator.userAgent.match(/AppleWebKit\/([\d.]+)/) || ["", "?"])[1] + ")")
+      : ("Running in a desktop/other browser - WebKit " + (navigator.userAgent.match(/AppleWebKit\/([\d.]+)/) || ["", "?"])[1] + ". Native-only entries are labelled.");
+  }
   el.prim.addEventListener("change", function () { show(el.prim.value); });
   el.run.addEventListener("click", runTest);
   el.exportBtn.addEventListener("click", exportResult);
