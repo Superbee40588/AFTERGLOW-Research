@@ -39,6 +39,15 @@ the operator is responsible for confirming redistribution rights before pushing.
 It is a proprietary third-party firmware dump, not an AFTERGLOW artifact. Every
 constant derived from it is published in the full disclosure document.
 
+## IP / MAC redaction (2026-12-09)
+
+At the operator's request, every IPv4 address and MAC address belonging to the
+operator was replaced with `[REDACTED]` across the site's documents, generated
+pages and the host-URL placeholder. These binary artifacts are left **verbatim**:
+they are third-party payloads whose embedded IP/MAC-shaped strings are generic
+examples and defaults, not operator identifiers. Originals are preserved locally
+and were never executed.
+
 ## Evidence status
 
 No kernel base, no kernel read/write, no root, no jailbreak is confirmed. Static

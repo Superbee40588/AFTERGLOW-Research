@@ -79,8 +79,8 @@
       "area": "1404",
       "status": "documented",
       "date": "2026-12-09",
-      "summary": "Owner-directed full disclosure, no redaction. Chain source, kernel addresses and offsets, patch tables, syscall numbers, payload binaries, third-party artifacts and lab identifiers published verbatim. Research verdict unchanged.",
-      "sha256": "bad0d1aefe6637b570973a6a912feaf46ea66ccf0052532b88f141172136a3b4"
+      "summary": "Full technical disclosure. Chain source, kernel addresses and offsets, patch tables, syscall numbers, payload binaries and third-party artifacts published. Operator IP and MAC addresses redacted. Research verdict unchanged.",
+      "sha256": "8b04afbed631b5f5657d0b88850f5c6bb4b3aec073ed9b1e6e496615191ad8b8"
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 title: Full technical disclosure - 14.04 chain and kernel constants
-summary: Owner-directed full disclosure, no redaction. Chain source, kernel addresses and offsets, patch tables, syscall numbers, payload binaries, third-party artifacts and lab identifiers published verbatim. Research verdict unchanged.
+summary: Full technical disclosure. Chain source, kernel addresses and offsets, patch tables, syscall numbers, payload binaries and third-party artifacts published. Operator IP and MAC addresses redacted. Research verdict unchanged.
 area: 1404
 status: documented
 date: 2026-12-09
@@ -12,10 +12,17 @@ date: 2026-12-09
 
 The site owner explicitly overrode the [publication policy](05-publication-policy.html)
 on 2026-12-09 and requested that every previously withheld category be
-published with **no redaction**. No existing document was removed, censored or
+published in full. No existing document was removed, censored or
 shortened; the earlier [December 2026 findings](08-december-2026-session-findings.html)
 and [kernel findings registry](07-kernel-findings.html) remain exactly as they
 were. This document and the linked files are the disclosure itself.
+
+**IP / MAC redaction (2026-12-09, operator request).** All IPv4 addresses and
+MAC addresses belonging to the operator have been replaced with `[REDACTED]`
+across the site. All other categories — kernel addresses, offsets, patch
+tables, chain source, payloads and third-party artifacts — remain published.
+Withdrawing a public release cannot delete copies already cached, forked or
+cloned.
 
 Publishing to a public GitHub Pages site is **irreversible** — a push is cached,
 forkable and effectively unretractable. The release was scanned before writing:
@@ -212,19 +219,20 @@ sysent. The 72-dword (0x120 B) kernel offset table at `installer+0x19d90` /
 three new header fields, so it targets some other firmware build. It can act as
 a kernel-base validator but does not identify a vulnerable code path.
 
-## Lab and console identifiers (operator's own)
+## Lab and console identifiers (redacted)
 
-These are the operator's own lab devices, published at their explicit request.
-Hardware identifiers are permanent and cannot be rotated like a password;
-publishing them is irreversible.
+The operator requested that all IP and MAC addresses be removed from the site.
+Every such value below is replaced with `[REDACTED]`. Hardware identifiers are
+permanent and cannot be rotated like a password, which is why they were
+withdrawn; a public release is cached, forkable and effectively unretractable.
 
 | item | value |
 |---|---|
-| PC host | 192.168.1.219 |
-| PS4 | 192.168.1.70, firmware 14.04 |
+| PC host | [REDACTED] |
+| PS4 | [REDACTED], firmware 14.04 |
 | console name | ps4-158 |
-| LAN MAC | 2c:cc:44:1b:c9:8d |
-| WiFi MAC | e8:d8:19:7b:89:c1 |
+| LAN MAC | [REDACTED] |
+| WiFi MAC | [REDACTED] |
 | fake DNS | UDP 53 pointing at the PC host |
 | guide host | port 80 (`ug_server.py`), :8080 browser fallback |
 | live endpoints | /armed, /rearm, /disarm, /live, /ag_log |

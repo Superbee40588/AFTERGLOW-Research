@@ -170,12 +170,20 @@ def load_docs():
 # shared page shell
 # --------------------------------------------------------------------------
 NAV = [("index.html", "Home"), ("research.html", "Research"), ("dashboard.html", "Dashboard"),
-       ("docs.html", "Documents"), ("webkit.html", "WebKit"), ("changelog.html", "Changelog"),
+       ("docs.html", "Documents"), ("docs/09-full-disclosure.html", "Disclosure"),
+       ("webkit.html", "WebKit"), ("changelog.html", "Changelog"),
        ("about.html", "About"), ("lab.html", "Lab")]
 
 def page(title, active, body, prefix=""):
     nav = "".join('<a href="%s%s"%s>%s</a>' % (prefix, h, ' class="on"' if h == active else "", t)
                   for h, t in NAV)
+    # Site-wide status banner: appears on every tab, including generated docs.
+    notice = ('<div class="notice"><strong>Site update 2026-12-09:</strong> full technical '
+              'disclosure is published; operator IP and MAC addresses have been redacted at '
+              'the operator\'s request. <a href="%sdocs/09-full-disclosure.html">Read the '
+              'disclosure</a>. No kernel read/write, root or jailbreak is confirmed.</div>'
+              % prefix)
+    body = notice + body
     return """<!doctype html>
 <html lang="en">
 <head>
@@ -256,7 +264,7 @@ def build_pages(docs):
         counts[d["status"]] = counts.get(d["status"], 0) + 1
 
     # ---- homepage
-    latest_cards = "".join(card(d["title"], "<p>%s</p>%s" % (inline(d["summary"]), pill(d["status"])),
+    latest_cards = "".join(card('<a href="docs/%s.html">%s</a>' % (d["slug"], html.escape(d["title"])), "<p>%s</p>%s" % (inline(d["summary"]), pill(d["status"])),
                                "DOC") for d in latest) or card("No documents yet", "<p>Waiting for the first publication.</p>")
     areas = "".join(card(AREA_LABEL.get(a, a), "<p>%d document(s)</p>" % len(v), "AREA")
                     for a, v in sorted(by_area.items()))
@@ -265,6 +273,7 @@ def build_pages(docs):
                 "firmware analysis, reverse engineering, and the tools that make technical "
                 "investigations reproducible.",
                 '<div class="actions"><a class="btn primary" href="research.html">Explore research</a>'
+                '<a class="btn" href="docs/09-full-disclosure.html">Full disclosure</a>'
                 '<a class="btn" href="https://github.com/Superbee40588/AFTERGLOW-Research">View repository &#8599;</a></div>')
     body += '<section class="strip">'
     body += '<div><b>%d</b><span>documents</span></div>' % len(docs)
@@ -277,7 +286,7 @@ def build_pages(docs):
             '<div class="grid">%s</div></section>' % latest_cards
     body += '<section><div class="head"><div><div class="eyebrow">02 / Library</div><h2>Research areas</h2></div></div><div class="grid">%s</div></section>' % areas
     body += '<section><div class="notice"><strong>Research status notice:</strong> this site does not imply a working ' \
-            'jailbreak, confirmed vulnerability or verified compatibility. Findings are published only when supported by evidence.</div></section>'
+            'jailbreak, confirmed vulnerability or verified compatibility. Findings are published only when supported by evidence. Operator IP and MAC addresses were redacted on 2026-12-09; see the full technical disclosure.</div></section>'
     write("index.html", page("Home", "index.html", body))
 
     # ---- research library
@@ -304,7 +313,7 @@ def build_pages(docs):
         stat(completed, "completed investigations", "ok"), stat(active, "active investigations", "warn"),
         stat(pending, "pending validation", "warn"), stat(unresolved, "unresolved questions", "bad"))
     body += '<section><h2>Current phase</h2><p>Continuous offline kernel audit and publication. ' \
-            'The entry-primitive question remains open; no kernel access is confirmed.</p></section>'
+            'The entry-primitive question remains open; no kernel access is confirmed. Full technical disclosure is published; operator IP and MAC addresses were redacted at the operator request.</p></section>'
     body += '<section><h2>Latest updates</h2><ul class="rows">%s</ul></section>' % "".join(
         '<li><a href="docs/%s.html">%s</a> <span class="date">%s</span></li>' % (d["slug"], html.escape(d["title"]), d["date"])
         for d in latest)
@@ -348,7 +357,7 @@ def build_pages(docs):
                 "tables, payloads, credentials, and console or personal identifiers. "
                 "<b>Owner override 2026-12-09:</b> this policy was withdrawn and those categories are "
                 "now published verbatim; see the <a href=\"docs/09-full-disclosure.html\">full technical "
-                "disclosure</a>. This card is kept as the original record.</p>")
+                "disclosure</a>. This card is kept as the original record. Operator IP and MAC addresses were redacted on 2026-12-09.</p>")
     body += '</section>'
     body += '<section><h2>Published documents</h2><ul class="rows">%s</ul></section>' % "".join(
         '<li><a href="docs/%s.html">%s</a></li>' % (d["slug"], html.escape(d["title"])) for d in docs)
@@ -397,7 +406,7 @@ def build_pages(docs):
     body += ('<section><div class="head"><div><div class="eyebrow">00b / Host</div><h2>Console host</h2></div>'
              '<p>Open the WebKit host that runs on your network. The address stays in this browser - it is never published.</p></div>'
              '<div class="lab"><label class="labrow">Host URL '
-             '<input id="host-url" placeholder="http://192.168.1.x:8080/launch.html" spellcheck="false"></label>'
+             '<input id="host-url" placeholder="http://HOST:8080/launch.html" spellcheck="false"></label>'
              '<div class="actions"><button id="host-open" class="btn primary" type="button">Open host</button>'
              '<button id="host-save" class="btn" type="button">Save address</button>'
              '<span class="muted" id="host-note"></span></div>'

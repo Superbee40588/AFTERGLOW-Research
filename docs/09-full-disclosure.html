@@ -11,12 +11,13 @@
 <body>
 <header><div class="wrap nav">
   <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
-  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../webkit.html">WebKit</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a href="../lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../docs/09-full-disclosure.html">Disclosure</a><a href="../webkit.html">WebKit</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a href="../lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
 </div></header>
 <main class="wrap">
-<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Full technical disclosure - 14.04 chain and kernel constants</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-09</span> <span>Firmware 14.04 investigation</span></div><h1>Full technical disclosure — 14.04 chain and kernel constants</h1>
+<div class="notice"><strong>Site update 2026-12-09:</strong> full technical disclosure is published; operator IP and MAC addresses have been redacted at the operator's request. <a href="../docs/09-full-disclosure.html">Read the disclosure</a>. No kernel read/write, root or jailbreak is confirmed.</div><article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Full technical disclosure - 14.04 chain and kernel constants</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-09</span> <span>Firmware 14.04 investigation</span></div><h1>Full technical disclosure — 14.04 chain and kernel constants</h1>
 <h2>Owner override (2026-12-09)</h2>
-<p>The site owner explicitly overrode the <a href="05-publication-policy.html">publication policy</a> on 2026-12-09 and requested that every previously withheld category be published with <strong>no redaction</strong>. No existing document was removed, censored or shortened; the earlier <a href="08-december-2026-session-findings.html">December 2026 findings</a> and <a href="07-kernel-findings.html">kernel findings registry</a> remain exactly as they were. This document and the linked files are the disclosure itself.</p>
+<p>The site owner explicitly overrode the <a href="05-publication-policy.html">publication policy</a> on 2026-12-09 and requested that every previously withheld category be published in full. No existing document was removed, censored or shortened; the earlier <a href="08-december-2026-session-findings.html">December 2026 findings</a> and <a href="07-kernel-findings.html">kernel findings registry</a> remain exactly as they were. This document and the linked files are the disclosure itself.</p>
+<p><strong>IP / MAC redaction (2026-12-09, operator request).</strong> All IPv4 addresses and MAC addresses belonging to the operator have been replaced with <code>[REDACTED]</code> across the site. All other categories — kernel addresses, offsets, patch tables, chain source, payloads and third-party artifacts — remain published. Withdrawing a public release cannot delete copies already cached, forked or cloned.</p>
 <p>Publishing to a public GitHub Pages site is <strong>irreversible</strong> — a push is cached, forkable and effectively unretractable. The release was scanned before writing: there are <strong>no live credentials, tokens, keys, cookies or passwords</strong> in this material, and there is nothing of that kind to withhold. Static analysis is not runtime confirmation, and a crash or panic is never proof of a vulnerability.</p>
 <h2>What is published</h2>
 <p>All files are verbatim copies under <code>disclosure/</code>. The inventory, byte counts and SHA-256 hashes are in the <a href="../disclosure/README.md">disclosure manifest</a>.</p>
@@ -157,14 +158,14 @@ b9820000c00f3248c1e22089c04809c2488d8a40feffff0f20c04825fffffeff
 </ul>
 <p>kernel-address-shaped field (<code>and ecx,0xff0c0000; cmp eax,0xc0000</code>), plus <code>init env</code> and <code>plugin load</code> addresses.</p>
 <p><code>kpayload.bin</code> starts with magic <code>XDAOLYAP</code> (<code>PAYLOADX</code> reversed) and contains zero kernel-exploit vocabulary: no UAF, kevent, spray, anchor, KASLR, ROP or sysent. The 72-dword (0x120 B) kernel offset table at <code>installer+0x19d90</code> / <code>kpayload+0x43a0</code> is identical between the two files and is <strong>not</strong> a verified 14.04 table: it differs from the 14.02 build by +512 to +15824 bytes and by three new header fields, so it targets some other firmware build. It can act as a kernel-base validator but does not identify a vulnerable code path.</p>
-<h2>Lab and console identifiers (operator's own)</h2>
-<p>These are the operator's own lab devices, published at their explicit request. Hardware identifiers are permanent and cannot be rotated like a password; publishing them is irreversible.</p>
+<h2>Lab and console identifiers (redacted)</h2>
+<p>The operator requested that all IP and MAC addresses be removed from the site. Every such value below is replaced with <code>[REDACTED]</code>. Hardware identifiers are permanent and cannot be rotated like a password, which is why they were withdrawn; a public release is cached, forkable and effectively unretractable.</p>
 <table><thead><tr><th>item</th><th>value</th></tr></thead><tbody>
-<tr><td>PC host</td><td>192.168.1.219</td></tr>
-<tr><td>PS4</td><td>192.168.1.70, firmware 14.04</td></tr>
+<tr><td>PC host</td><td>[REDACTED]</td></tr>
+<tr><td>PS4</td><td>[REDACTED], firmware 14.04</td></tr>
 <tr><td>console name</td><td>ps4-158</td></tr>
-<tr><td>LAN MAC</td><td>2c:cc:44:1b:c9:8d</td></tr>
-<tr><td>WiFi MAC</td><td>e8:d8:19:7b:89:c1</td></tr>
+<tr><td>LAN MAC</td><td>[REDACTED]</td></tr>
+<tr><td>WiFi MAC</td><td>[REDACTED]</td></tr>
 <tr><td>fake DNS</td><td>UDP 53 pointing at the PC host</td></tr>
 <tr><td>guide host</td><td>port 80 (<code>ug_server.py</code>), :8080 browser fallback</td></tr>
 <tr><td>live endpoints</td><td>/armed, /rearm, /disarm, /live, /ag_log</td></tr>
