@@ -1,5 +1,15 @@
 # Publication policy
 
+> **Owner override, 2026-12-09.** The site owner explicitly withdrew this policy
+> and requested full disclosure with no redaction. Nothing below was removed or
+> censored; the policy text is kept as the historical record of the original
+> rules. The categories listed as "Not published" are now published verbatim in
+> [full technical disclosure](09-full-disclosure.html) and `disclosure/`. The
+> "Published" and "Rules" sections below remain accurate: claims are still
+> evidence-backed, crashes are still not proof, third-party material is still
+> credited, and the release was still scanned for secrets and private data.
+> Publishing to a public site is irreversible.
+
 AFTERGLOW publishes methodology, high-level results and status. It does not
 publish material that would enable misuse or expose private data.
 

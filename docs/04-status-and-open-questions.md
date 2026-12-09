@@ -33,6 +33,31 @@ The residual probability of obtaining kernel access from userland on this
 build is estimated at **under 15%, realistically 5-10%**. That is a judgment
 from the negative results above, not a measurement.
 
+## December 2026 session update
+
+- A whole-kernel static census of the verified 14.04 image resolved 680 syscall
+  handlers, 19,949 function prologues, 1,053 copy boundaries, 104 character-device
+  operation tables and 11 memset-family functions. Counts only; no addresses.
+- A new audit class (buffer initialisation before copyout) was applied. It
+  produced a work queue of candidates, **0 confirmed defects**.
+- Two console-measured read-only probes in the User's Guide WebProcess returned
+  clean negatives: a region-mapping probe (all mappings refused) and an
+  authenticated-info syscall probe (service-state error, output untouched, zero
+  kernel pointers).
+- Several static leads were closed (unchecked array index, credential-gated
+  information syscall). One ptrace-style user-length copyout candidate remains
+  **unverified and unprobed**; it is not a leak or a defect claim.
+- A third-party payload set was reviewed statically and kept local; it contains
+  no kernel exploit and is not published. It is a consumer of a primitive, not a
+  producer.
+- **Verdict unchanged:** no kernel base, no kernel read/write, no root, no
+  jailbreak. A full kernel-stage attempt in a higher-privilege process is
+  prepared but not executed; no result claimed. See
+  [December 2026 session findings](08-december-2026-session-findings.html).
+
+The "honest odds" estimate above is unchanged. Additional negative results
+narrow the search space but do not constitute a measurement of success.
+
 ## Next steps
 
 - Continue static audits of remaining reachable syscall surfaces.

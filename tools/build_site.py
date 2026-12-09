@@ -345,7 +345,10 @@ def build_pages(docs):
                 "cross-checks where possible, and a record when tools disagree. Crashes and memory errors are "
                 "symptoms, never proof.</p>")
     body += card("What is not disclosed", "<p>Firmware images, exploit chain files, kernel addresses and patch "
-                "tables, payloads, credentials, and console or personal identifiers.</p>")
+                "tables, payloads, credentials, and console or personal identifiers. "
+                "<b>Owner override 2026-12-09:</b> this policy was withdrawn and those categories are "
+                "now published verbatim; see the <a href=\"docs/09-full-disclosure.html\">full technical "
+                "disclosure</a>. This card is kept as the original record.</p>")
     body += '</section>'
     body += '<section><h2>Published documents</h2><ul class="rows">%s</ul></section>' % "".join(
         '<li><a href="docs/%s.html">%s</a></li>' % (d["slug"], html.escape(d["title"])) for d in docs)

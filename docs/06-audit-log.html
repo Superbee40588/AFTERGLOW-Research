@@ -14,7 +14,7 @@
   <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../webkit.html">WebKit</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a href="../lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
 </div></header>
 <main class="wrap">
-<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Audit log - December 2026</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-06</span> <span>Test results and validation</span></div><h1>Audit log - December 2026</h1>
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Audit log - December 2026</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-09</span> <span>Test results and validation</span></div><h1>Audit log - December 2026</h1>
 <p>Summary of the offline 14.04 kernel audits published so far. Addresses, syscall numbers and kernel internals are not published; see the publication policy.</p>
 <h2>Copy-safety inventory</h2>
 <ul>
@@ -29,6 +29,32 @@
 <li>The bounded site's alternate path copies to a NULL destination, which the</li>
 </ul>
 <p>copy primitive rejects as a fault.</p>
+<h2>December 2026 whole-kernel census</h2>
+<p>Aggregate counts from a static sweep of the verified 14.04 kernel image. Addresses, symbol offsets and patch tables are not published.</p>
+<ul>
+<li>680 syscall handlers resolved from the system call table; 19,949 function</li>
+</ul>
+<p>prologues enumerated in the text segment.</p>
+<ul>
+<li>1,053 copyin/copyout call sites and 104 character-device operation tables</li>
+</ul>
+<p>enumerated; 11 memset/bzero-family functions identified.</p>
+<ul>
+<li>A new audit class was applied: <strong>buffer initialisation before copyout</strong>,</li>
+</ul>
+<p>distinct from the bounds-only audit above. A frame can be bounds-safe and still copy uninitialised stack residue. 568 raw candidates reduced to 424 after a memset-coverage filter; the large majority are detector false positives (small fixed-size copyouts with explicit stores). <strong>0 confirmed defects.</strong> The remainder is a work queue.</p>
+<ul>
+<li>Leads closed: an unchecked scale-8 array index (single caller walks a</li>
+</ul>
+<p>kernel-internal linked list; the index is not user-controlled), and a credential-gated information syscall (EPERM). The runtime ENOENT error was located as a literal return inside the service dispatch.</p>
+<ul>
+<li>One candidate remains <strong>unverified static</strong>: a ptrace-style syscall appears</li>
+</ul>
+<p>to copy out a kernel stack buffer with a user-controlled length and no proven clamp; credential-gated and not probed at runtime. No leak or defect claimed.</p>
+<ul>
+<li>A signature-pair firmware-attribution test against two verified kernel images</li>
+</ul>
+<p>showed the 14.02 to 14.04 layout shift is tight (median minus 64 bytes across about 40 samples), so a genuine 14.04 port of an offset table would differ by tens of bytes. The reviewed "updated" table differs by hundreds to thousands of bytes and is not a 14.02 to 14.04 re-port. Method published; offsets withheld.</p>
 <h2>Further syscall surfaces</h2>
 <ul>
 <li>21 additional syscall handlers walked across two batches: **62 unique copy</li>

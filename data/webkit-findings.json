@@ -130,5 +130,65 @@
     "next": "Recover W10 and re-run the chain on the console",
     "related": "docs/04-status-and-open-questions.html",
     "stage": "runtime"
+  },
+  {
+    "id": "W12",
+    "component": "Device region mapping (User's Guide WebProcess)",
+    "firmware": "14.04",
+    "evidence": "Console-measured, read-only",
+    "repro": "Region-create ioctl succeeds; mapping the returned slot before and after the follow-up ioctls returns EACCES in every case",
+    "mitigation": "none needed - route closed empirically",
+    "confidence": "high",
+    "next": "none - no mapping, no kernel read, no kernel pointer",
+    "related": "docs/08-december-2026-session-findings.html",
+    "stage": "non-destructive"
+  },
+  {
+    "id": "W13",
+    "component": "Authenticated-info syscall (User's Guide WebProcess)",
+    "firmware": "14.04",
+    "evidence": "Console-measured, read-only",
+    "repro": "Eight calls (five input variants plus three stack-grooming repeats) all return the same service-state error; output buffer 100% untouched; zero kernel pointers",
+    "mitigation": "none needed",
+    "confidence": "high",
+    "next": "none - conditional-uninitialised-copyout path never reached",
+    "related": "docs/08-december-2026-session-findings.html",
+    "stage": "non-destructive"
+  },
+  {
+    "id": "W14",
+    "component": "Whole-kernel static census",
+    "firmware": "14.04",
+    "evidence": "Static analysis of the verified kernel image",
+    "repro": "680 syscall handlers, 19,949 function prologues, 1,053 copy sites, 104 device operation tables, 11 memset-family functions",
+    "mitigation": "n/a",
+    "confidence": "high for the counts",
+    "next": "Treat classified candidates as a work queue; confirm or discard each individually",
+    "related": "docs/06-audit-log.html; docs/08-december-2026-session-findings.html",
+    "stage": "static"
+  },
+  {
+    "id": "W15",
+    "component": "Buffer-initialisation-before-copyout audit class",
+    "firmware": "14.04",
+    "evidence": "Static analysis of the verified kernel image",
+    "repro": "568 raw candidates, 424 after memset-coverage filter; majority are detector false positives; 0 confirmed defects",
+    "mitigation": "n/a",
+    "confidence": "high for the classification, unverified for individual candidates",
+    "next": "Per-candidate confirmation on hardware under a controlled test",
+    "related": "docs/06-audit-log.html; docs/08-december-2026-session-findings.html",
+    "stage": "static"
+  },
+  {
+    "id": "W16",
+    "component": "Ptrace-style user-length copyout candidate",
+    "firmware": "14.04",
+    "evidence": "Static analysis only",
+    "repro": "Appears to copy out a kernel stack buffer with a user-controlled length and no proven clamp; credential-gated, not probed at runtime",
+    "mitigation": "none established",
+    "confidence": "unverified static",
+    "next": "Determine whether the length is clamped and whether the gate is passable; a crash is not proof",
+    "related": "docs/08-december-2026-session-findings.html",
+    "stage": "static"
   }
 ]

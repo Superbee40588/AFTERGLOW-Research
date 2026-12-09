@@ -1,5 +1,5 @@
 {
-  "as_of": "2026-12-06",
+  "as_of": "2026-12-09",
   "documents": [
     {
       "slug": "01-methodology",
@@ -33,27 +33,27 @@
       "title": "Status and open questions",
       "area": "status",
       "status": "documented",
-      "date": "2026-12-06",
+      "date": "2026-12-09",
       "summary": "- The WebKit userland primitive on this firmware family was reproduced in\n  prior work. Its details are not published here.\n- The 14.04 kernel image used for this research is a ver...",
-      "sha256": "3cb5fa6c7a7efa64c5a31749598c9e03ddad940ecbc38a36bca851ab2df71c11"
+      "sha256": "cbd7c905c106f1e5147bf6da684db6dfc1020493946b1cc687f41e6538ca5ae0"
     },
     {
       "slug": "05-publication-policy",
       "title": "Publication policy",
       "area": "policy",
       "status": "documented",
-      "date": "2026-12-06",
-      "summary": "AFTERGLOW publishes methodology, high-level results and status. It does not\npublish material that would enable misuse or expose private data.",
-      "sha256": "d83321506b8a151a9b3e86b05372f4d078041cde655407a6668d9b61d2625f7b"
+      "date": "2026-12-09",
+      "summary": "> **Owner override, 2026-12-09.** The site owner explicitly withdrew this policy\n> and requested full disclosure with no redaction. Nothing below was removed or\n> censored; the pol...",
+      "sha256": "4f37f4540f92a29edd8179a006d938f1a837d4c83877797486ac024ea280bb00"
     },
     {
       "slug": "06-audit-log",
       "title": "Audit log - December 2026",
       "area": "test",
       "status": "documented",
-      "date": "2026-12-06",
+      "date": "2026-12-09",
       "summary": "Summary of the offline 14.04 kernel audits published so far. Addresses, syscall\nnumbers and kernel internals are not published; see the publication policy.",
-      "sha256": "8e2b44f19f7a6e2bf3d4c542952a34b63d496724b16b5093b3f9b2af9911c06a"
+      "sha256": "fddddca49ebafdf2fa148b29759ee9f65a2fab7e14b2ce3525fa2f30ae10c561"
     },
     {
       "slug": "07-kernel-findings",
@@ -63,6 +63,24 @@
       "date": "2026-12-06",
       "summary": "Every classified finding from the offline PS4 14.04 kernel audit, in ID order.\nExported automatically from the approved research record on 2026-12-06 08:33.",
       "sha256": "dae078b5747217d8bcd3585db532b022bfce27ecff86051e47ef7ce81337548d"
+    },
+    {
+      "slug": "08-december-2026-session-findings",
+      "title": "December 2026 session findings",
+      "area": "1404",
+      "status": "documented",
+      "date": "2026-12-09",
+      "summary": "Console-measured negative results, a whole-kernel static census, a new buffer-initialisation audit class, and a firmware-attribution method. Verdict unchanged.",
+      "sha256": "a8cdc9f29ff0c79368fa00ee4dcadffe4affc7c595447749c05697df5b149a2d"
+    },
+    {
+      "slug": "09-full-disclosure",
+      "title": "Full technical disclosure - 14.04 chain and kernel constants",
+      "area": "1404",
+      "status": "documented",
+      "date": "2026-12-09",
+      "summary": "Owner-directed full disclosure, no redaction. Chain source, kernel addresses and offsets, patch tables, syscall numbers, payload binaries, third-party artifacts and lab identifiers published verbatim. Research verdict unchanged.",
+      "sha256": "bad0d1aefe6637b570973a6a912feaf46ea66ccf0052532b88f141172136a3b4"
     }
   ]
 }

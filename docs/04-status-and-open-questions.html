@@ -14,7 +14,7 @@
   <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../webkit.html">WebKit</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a href="../lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
 </div></header>
 <main class="wrap">
-<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Status and open questions</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-06</span> <span>Research status</span></div><h1>Status and open questions</h1>
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Status and open questions</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-09</span> <span>Research status</span></div><h1>Status and open questions</h1>
 <h2>What is confirmed</h2>
 <ul>
 <li>The WebKit userland primitive on this firmware family was reproduced in</li>
@@ -45,6 +45,32 @@
 <p>1. Is there a reachable kernel entry primitive from the WebProcess on 14.04? Every enumerated entry so far is gated, stubbed or structurally safe. 2. Can the suspicious device error path be triggered by a sandbox user? 3. Can the attach-vs-destructor race on that device be won in practice? 4. Does the copy primitive's fault handling cover a faulting destination store on this build?</p>
 <h2>Honest odds</h2>
 <p>The residual probability of obtaining kernel access from userland on this build is estimated at <strong>under 15%, realistically 5-10%</strong>. That is a judgment from the negative results above, not a measurement.</p>
+<h2>December 2026 session update</h2>
+<ul>
+<li>A whole-kernel static census of the verified 14.04 image resolved 680 syscall</li>
+</ul>
+<p>handlers, 19,949 function prologues, 1,053 copy boundaries, 104 character-device operation tables and 11 memset-family functions. Counts only; no addresses.</p>
+<ul>
+<li>A new audit class (buffer initialisation before copyout) was applied. It</li>
+</ul>
+<p>produced a work queue of candidates, <strong>0 confirmed defects</strong>.</p>
+<ul>
+<li>Two console-measured read-only probes in the User's Guide WebProcess returned</li>
+</ul>
+<p>clean negatives: a region-mapping probe (all mappings refused) and an authenticated-info syscall probe (service-state error, output untouched, zero kernel pointers).</p>
+<ul>
+<li>Several static leads were closed (unchecked array index, credential-gated</li>
+</ul>
+<p>information syscall). One ptrace-style user-length copyout candidate remains <strong>unverified and unprobed</strong>; it is not a leak or a defect claim.</p>
+<ul>
+<li>A third-party payload set was reviewed statically and kept local; it contains</li>
+</ul>
+<p>no kernel exploit and is not published. It is a consumer of a primitive, not a producer.</p>
+<ul>
+<li><strong>Verdict unchanged:</strong> no kernel base, no kernel read/write, no root, no</li>
+</ul>
+<p>jailbreak. A full kernel-stage attempt in a higher-privilege process is prepared but not executed; no result claimed. See <a href="08-december-2026-session-findings.html">December 2026 session findings</a>.</p>
+<p>The "honest odds" estimate above is unchanged. Additional negative results narrow the search space but do not constitute a measurement of success.</p>
 <h2>Next steps</h2>
 <ul>
 <li>Continue static audits of remaining reachable syscall surfaces.</li>

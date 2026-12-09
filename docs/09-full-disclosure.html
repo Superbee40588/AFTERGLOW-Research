@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>Full technical disclosure - 14.04 chain and kernel constants - AFTERGLOW Research</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../webkit.html">WebKit</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a href="../lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / Full technical disclosure - 14.04 chain and kernel constants</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-09</span> <span>Firmware 14.04 investigation</span></div><h1>Full technical disclosure — 14.04 chain and kernel constants</h1>
+<h2>Owner override (2026-12-09)</h2>
+<p>The site owner explicitly overrode the <a href="05-publication-policy.html">publication policy</a> on 2026-12-09 and requested that every previously withheld category be published with <strong>no redaction</strong>. No existing document was removed, censored or shortened; the earlier <a href="08-december-2026-session-findings.html">December 2026 findings</a> and <a href="07-kernel-findings.html">kernel findings registry</a> remain exactly as they were. This document and the linked files are the disclosure itself.</p>
+<p>Publishing to a public GitHub Pages site is <strong>irreversible</strong> — a push is cached, forkable and effectively unretractable. The release was scanned before writing: there are <strong>no live credentials, tokens, keys, cookies or passwords</strong> in this material, and there is nothing of that kind to withhold. Static analysis is not runtime confirmation, and a crash or panic is never proof of a vulnerability.</p>
+<h2>What is published</h2>
+<p>All files are verbatim copies under <code>disclosure/</code>. The inventory, byte counts and SHA-256 hashes are in the <a href="../disclosure/README.md">disclosure manifest</a>.</p>
+<table><thead><tr><th>file</th><th>category</th></tr></thead><tbody>
+<tr><td><a href="../disclosure/afterglow-g.js">afterglow-g.js</a></td><td>exploit-chain source, kernel stage, probes</td></tr>
+<tr><td><a href="../disclosure/jb-g.js">jb-g.js</a></td><td>chain dispatcher / User's Guide entry</td></tr>
+<tr><td><a href="../disclosure/core.js">core.js</a></td><td>userland read/write primitive</td></tr>
+<tr><td><a href="../disclosure/mem.js">mem.js</a></td><td>memory helpers</td></tr>
+<tr><td><a href="../disclosure/int64.js">int64.js</a></td><td>64-bit integer helper</td></tr>
+<tr><td><a href="../disclosure/ps4_offsets.js">ps4_offsets.js</a></td><td>firmware offset tables</td></tr>
+<tr><td><a href="../disclosure/hen1404.bin">hen1404.bin</a></td><td>local stage-2 payload binary</td></tr>
+<tr><td><a href="../disclosure/patchset.bin">patchset.bin</a></td><td>patch-set binary</td></tr>
+<tr><td><a href="../disclosure/README.md">README.md</a></td><td>manifest, hashes, attribution</td></tr>
+</tbody></table>
+<p>Third-party files (credited, not authored here) live in <code>disclosure/thirdparty/</code>: <a href="../disclosure/thirdparty/installer.bin">installer.bin</a>, <a href="../disclosure/thirdparty/hen.bin">hen.bin</a>, <a href="../disclosure/thirdparty/kpayload.bin">kpayload.bin</a>, <a href="../disclosure/thirdparty/hen1402_184.bin">hen1402_184.bin</a>.</p>
+<h2>Verified kernel image and address mapping</h2>
+<ul>
+<li>Image: <code>kernel_1404.bin</code>, 44,040,192 bytes, SHA-256</li>
+</ul>
+<p><code>02A24FEF18C4993E0C5F1C5A22EA83114DAB2D7FB32E7A0D63FCE488D90F3563</code>.</p>
+<ul>
+<li>Verified 14.04 kernel base: <code>0xffffffffca688000</code>; text LOAD filesz</li>
+</ul>
+<p><code>0xcfe988</code>.</p>
+<ul>
+<li>The ELF is non-linear: text bytes map as <code>va - BASE</code>; data bytes map as</li>
+</ul>
+<p><code>p_offset + (va - p_vaddr)</code>. RVA equals file offset for the text LOAD.</p>
+<ul>
+<li>Region table <code>0xffffffffccae4160</code> is a <code>.bss</code> location, zero at image load and</li>
+</ul>
+<p>populated at runtime.</p>
+<h2>Firmware 14.04 kernel offsets (dump-verified)</h2>
+<table><thead><tr><th>name</th><th>rva</th><th>note</th></tr></thead><tbody>
+<tr><td>anchor</td><td>0x00e6c30</td><td>leak anchor</td></tr>
+<tr><td>swap_rbp</td><td>0x0a81418</td><td>byte pattern <code>4e 95 c3</code>, the only REX.WRX match in .text</td></tr>
+<tr><td>prison0</td><td>0x0111fa18</td><td></td></tr>
+<tr><td>rootvnode</td><td>0x02136e90</td><td></td></tr>
+<tr><td>padding</td><td>0x0b3a258</td><td></td></tr>
+<tr><td>ghKmem</td><td>0x0466920</td><td></td></tr>
+</tbody></table>
+<p>14.02 reference values: anchor <code>0x00e6c30</code>, swap_rbp <code>0x0a80f68</code>, prison0 <code>0x111fa18</code>, rootvnode <code>0x2136e90</code>. The 14.02 to 14.04 layout shift for these functions is tight and systematic (median minus 64 bytes across about 40 signature-pair samples).</p>
+<h2>ROP gadgets — libSceLibcInternal</h2>
+<p>Each entry is an offset and the byte signature that must be found there.</p>
+<table><thead><tr><th>name</th><th>offset</th><th>bytes</th></tr></thead><tbody>
+<tr><td>pivot</td><td>0x0d2812</td><td>488b67385fc3</td></tr>
+<tr><td>rdi</td><td>0x0a6bae</td><td>5fc3</td></tr>
+<tr><td>rsi</td><td>0x095560</td><td>5ec3</td></tr>
+<tr><td>rdx</td><td>0x04e6d2</td><td>5ac3</td></tr>
+<tr><td>rcx</td><td>0x0943ee</td><td>59c3</td></tr>
+<tr><td>store</td><td>0x041ceb</td><td>488907c3</td></tr>
+<tr><td>load</td><td>0x0120b1</td><td>488b07c3</td></tr>
+<tr><td>load8</td><td>0x057fae</td><td>488b4008c3</td></tr>
+<tr><td>add</td><td>0x0aaf8b</td><td>4801f8c3</td></tr>
+<tr><td>sub</td><td>0x0275b4</td><td>4829f8c3</td></tr>
+<tr><td>shr</td><td>0x0a9ba2</td><td>48d3e8c3</td></tr>
+<tr><td>shl</td><td>0x0a9b98</td><td>48d3e0c3</td></tr>
+<tr><td>memcpy</td><td>0x026ad0</td><td>554889e54889f8</td></tr>
+<tr><td>leave</td><td>0x09e59d</td><td>c9c3</td></tr>
+</tbody></table>
+<p>Host map: page <code>0x130000</code>, free <code>0x130730</code>, last <code>0x131000</code>. Spray tuning: 126 sprays, object 104, window <code>0x4000</code>, 420 entries, stride <code>0x90</code>, seed 45, spare 8, units 15, batch 60, ceiling 80.</p>
+<h2>Kernel patch table (14.04, 16 sites)</h2>
+<p>Each row is rva, patched bytes, purpose, original bytes. Ten are copy-bypass patches, four are dlsym / load_prx, two are safety. <code>word-zero</code> and <code>copyout</code> are new in 14.04.</p>
+<table><thead><tr><th>rva</th><th>patch</th><th>purpose</th><th>original</th></tr></thead><tbody>
+<tr><td>0x0000acd</td><td>eb</td><td>bcopy</td><td>76</td></tr>
+<tr><td>0x02bda0d</td><td>eb</td><td>bzero</td><td>76</td></tr>
+<tr><td>0x02bda51</td><td>eb</td><td>pagezero</td><td>76</td></tr>
+<tr><td>0x02bdacd</td><td>eb</td><td>memcpy</td><td>76</td></tr>
+<tr><td>0x02bdb11</td><td>eb</td><td>pagecopy</td><td>76</td></tr>
+<tr><td>0x02bdb93</td><td>eb</td><td>word-zero</td><td>76</td></tr>
+<tr><td>0x02bdcbd</td><td>eb</td><td>copyin</td><td>76</td></tr>
+<tr><td>0x02be16d</td><td>eb</td><td>copyinstr</td><td>76</td></tr>
+<tr><td>0x02be23d</td><td>eb</td><td>copystr</td><td>76</td></tr>
+<tr><td>0x02be3ad</td><td>eb</td><td>copyout</td><td>76</td></tr>
+<tr><td>0x01b7c62</td><td>90e9</td><td>dlsym first check</td><td>0f85</td></tr>
+<tr><td>0x01b7c70</td><td>90e9</td><td>dlsym second check</td><td>0f85</td></tr>
+<tr><td>0x01b7694</td><td>90e9</td><td>load_prx</td><td>0f84</td></tr>
+<tr><td>0x01b7caf</td><td>90e90000</td><td>dlsym open to every caller</td><td>0f85</td></tr>
+<tr><td>0x0628ac4</td><td>eb00</td><td>self verification</td><td>7407</td></tr>
+<tr><td>0x06293af</td><td>eb00</td><td>delayed panic on suspend</td><td>7541</td></tr>
+</tbody></table>
+<h2>HEN hook-site beacon</h2>
+<p>Original five-byte call instructions used to confirm HEN patches are live.</p>
+<table><thead><tr><th>firmware</th><th>site</th><th>rva</th><th>original</th></tr></thead><tbody>
+<tr><td>14.02</td><td>mountpfs_hook1</td><td>0x06a39f9</td><td>e8 72 38 f8 ff</td></tr>
+<tr><td>14.02</td><td>mountpfs_hook2</td><td>0x06a3c2a</td><td>e8 41 34 fe ff</td></tr>
+<tr><td>14.04</td><td>mountpfs_hook1</td><td>0x6a3e39</td><td>e8 72 38 f8 ff</td></tr>
+<tr><td>14.04</td><td>mountpfs_hook2</td><td>0x6a406a</td><td>e8 41 36 fe ff</td></tr>
+</tbody></table>
+<h2>Bootstrap blobs</h2>
+<p>Kernel-address-bearing machine code. The 14.00 / 14.02 and 14.04 variants differ only in two embedded sysent-slot offsets (<code>0x1faada</code> to <code>0x1fb2da</code>, <code>0x1faadd</code> to <code>0x1fb2dd</code>).</p>
+<pre><code>
+BOOTSTRAP_1402 =
+b9820000c00f3248c1e22089c04809c2488d8a40feffff0f20c04825fffffeff
+0f22c0c781900400000000000066c781b5040000eb0066c781b9040000eb00c6
+81c2040000eb66c781b40a0000ff26488d91b40a0000c781802d100102000000
+488991882d1001c781ac2d100101000000c681daaa1f0037c681ddaa1f00370f
+20c0480d000001000f22c031c0c3
+
+BOOTSTRAP_1404 =
+b9820000c00f3248c1e22089c04809c2488d8a40feffff0f20c04825fffffeff
+0f22c0c781900400000000000066c781b5040000eb0066c781b9040000eb00c6
+81c2040000eb66c781b40a0000ff26488d91b40a0000c781802d100102000000
+488991882d1001c781ac2d100101000000c681dab21f0037c681ddb21f00370f
+20c0480d000001000f22c031c0c3
+</code></pre>
+<h2>Syscall numbers used by the chain</h2>
+<p><code>read 3</code>, <code>open 5</code>, <code>close 6</code>, <code>ioctl 54</code>, <code>mprotect 74</code>, <code>socket 97</code>, <code>setsockopt 105</code>, <code>getuid 24</code>, <code>kqueue 362</code>, <code>kevent 363</code>, <code>mmap 477</code>, <code>lseek 478</code>, <code>thr_self 432</code>, <code>getpid 20</code>, <code>pipe 42</code>, <code>pipe2 542</code>, <code>sysctl 202</code>, <code>socketpair 135</code>, <code>dup 41</code>, <code>cpuset_getaffinity 487</code>, <code>cpuset_setaffinity 488</code>, <code>dynlib_get_list 592</code>, <code>dynlib_get_info 593</code>.</p>
+<p>Related probed syscalls: <code>622</code> (dce dispatch, user length capped at 64 bytes before copyin), <code>607</code> (authenticated-info), <code>26</code> (ptrace / PT_LWPINFO), <code>629</code> physhm_open, <code>653</code> blockpool_open, <code>547</code> query_memory_protection, <code>533</code> jitshm_create.</p>
+<h2>Selected verified 14.04 kernel addresses</h2>
+<p>Full instruction-level findings are already in <a href="07-kernel-findings.html">kernel findings registry</a>. Representative addresses:</p>
+<table><thead><tr><th>address</th><th>meaning</th></tr></thead><tbody>
+<tr><td>0xffffffffca688000</td><td>kernel base</td></tr>
+<tr><td>0xffffffffcaec1e5c</td><td>type table, rva 0x839e5c, 38 rel32 entries, types 0x00 to 0x25</td></tr>
+<tr><td>0xffffffffccae4160</td><td>region table (.bss, runtime-zeroed)</td></tr>
+<tr><td>0xffffffffca945d50</td><td>curpcb+0xd0 overwrite check target</td></tr>
+<tr><td>caa3b270</td><td>bit-62 credential predicate, 355 call sites</td></tr>
+<tr><td>0x50d6a0</td><td>dce d_ioctl</td></tr>
+<tr><td>0x524a10</td><td>dce d_mmap</td></tr>
+<tr><td>0x2bdbc0</td><td>copyout helper</td></tr>
+<tr><td>0x2bdcb0</td><td>copyin helper</td></tr>
+<tr><td>0x2bdcd6</td><td>curpcb+0xd0 store</td></tr>
+<tr><td>cab95690</td><td>dce d_close, no-op</td></tr>
+<tr><td>cab95d70</td><td>dce d_kqfilter, EINVAL</td></tr>
+<tr><td>ca9eb4c0</td><td>service dispatch containing the ENOENT literal return</td></tr>
+<tr><td>ca888670</td><td>unchecked scale-8 index, closed</td></tr>
+<tr><td>0x707151</td><td>dce dispatch length check <code>cmp r14, 0x41 ; jb</code></td></tr>
+</tbody></table>
+<h2>Interface contract of the post-exploitation payloads</h2>
+<p>The stage-2 payloads are <strong>consumers</strong> of a primitive, not producers. The exploit stage must deliver:</p>
+<ul>
+<li>a resolved <strong>kernel base</strong> (<code>kpayload_kbase</code> / <code>init env 0x%lx</code>),</li>
+<li>arbitrary <strong>kernel read/write</strong> (to install <code>mmap_patches</code>, <code>nobd_patches</code>,</li>
+</ul>
+<p>jailbreak / ASLR / target-id patches),</p>
+<ul>
+<li>a handoff struct checked for token <code>0x1337</code> at <code>+0x38</code> and a</li>
+</ul>
+<p>kernel-address-shaped field (<code>and ecx,0xff0c0000; cmp eax,0xc0000</code>), plus <code>init env</code> and <code>plugin load</code> addresses.</p>
+<p><code>kpayload.bin</code> starts with magic <code>XDAOLYAP</code> (<code>PAYLOADX</code> reversed) and contains zero kernel-exploit vocabulary: no UAF, kevent, spray, anchor, KASLR, ROP or sysent. The 72-dword (0x120 B) kernel offset table at <code>installer+0x19d90</code> / <code>kpayload+0x43a0</code> is identical between the two files and is <strong>not</strong> a verified 14.04 table: it differs from the 14.02 build by +512 to +15824 bytes and by three new header fields, so it targets some other firmware build. It can act as a kernel-base validator but does not identify a vulnerable code path.</p>
+<h2>Lab and console identifiers (operator's own)</h2>
+<p>These are the operator's own lab devices, published at their explicit request. Hardware identifiers are permanent and cannot be rotated like a password; publishing them is irreversible.</p>
+<table><thead><tr><th>item</th><th>value</th></tr></thead><tbody>
+<tr><td>PC host</td><td>192.168.1.219</td></tr>
+<tr><td>PS4</td><td>192.168.1.70, firmware 14.04</td></tr>
+<tr><td>console name</td><td>ps4-158</td></tr>
+<tr><td>LAN MAC</td><td>2c:cc:44:1b:c9:8d</td></tr>
+<tr><td>WiFi MAC</td><td>e8:d8:19:7b:89:c1</td></tr>
+<tr><td>fake DNS</td><td>UDP 53 pointing at the PC host</td></tr>
+<tr><td>guide host</td><td>port 80 (<code>ug_server.py</code>), :8080 browser fallback</td></tr>
+<tr><td>live endpoints</td><td>/armed, /rearm, /disarm, /live, /ag_log</td></tr>
+</tbody></table>
+<h2>Third-party attribution</h2>
+<p><code>installer.bin</code>, <code>hen.bin</code>, <code>kpayload.bin</code> and <code>hen1402_184.bin</code> are third-party HEN / GoldHEN-style artifacts. They are credited and hashed in the <a href="../disclosure/README.md">manifest</a>; authorship is <strong>not</strong> claimed. They were received as files, analysed statically, never executed, never published before this disclosure, and never placed in the served test host tree. <code>hen.bin</code> is a byte-identical duplicate of <code>installer.bin</code>; <code>kpayload.bin</code> is embedded verbatim inside it at offset <code>0x159f0</code>. Strings identify <code>/data/hen/hen.ini</code>, <code>kpayload_jailbreak</code>, <code>mmap_patches</code>, <code>nobd_patches</code>, <code>disable_aslr</code>, <code>source/kpayloads.c</code> and plugin loading. The operator should confirm redistribution rights before pushing these third-party binaries.</p>
+<h2>Evidence status — what this disclosure is NOT</h2>
+<ul>
+<li>**No kernel base, no kernel read/write, no root, no jailbreak is confirmed</li>
+</ul>
+<p>on 14.04.** The verdict in <a href="04-status-and-open-questions.html">status and open questions</a> is unchanged.</p>
+<ul>
+<li>The published chain is a <strong>14.02 kqueue UAF</strong> chain with 14.04 constants</li>
+</ul>
+<p>re-derived from the verified dump. That bug is blocked on 14.04: no openable <code>d_kqfilter</code> device was found, and the full kernel-stage attempt aborted at the leak stage. The offsets are verified; the exploit is not.</p>
+<ul>
+<li>Every console-measured probe is negative: region-mapping returned EACCES on</li>
+</ul>
+<p>all attempts, the authenticated-info syscall returned a service-state error with the output buffer untouched, and physical-memory / block-pool / JIT-shared-memory / sysctl / dynlib / socket-option surfaces were negative.</p>
+<ul>
+<li>A full kernel-stage attempt in a higher-privilege process is prepared but has</li>
+</ul>
+<p><strong>not been executed</strong>; no result is claimed.</p>
+<ul>
+<li>Publishing source, offsets and payloads does not constitute a working</li>
+</ul>
+<p>exploit, a vulnerability claim, or a successful jailbreak.</p>
+<h2>Not copied</h2>
+<p><code>kernel_1404.bin</code> (44,040,192 bytes, SHA-256 above) is identified but not copied into the public tree. It is a proprietary third-party firmware dump, not an AFTERGLOW research artifact; copying it would expose the whole Pages site to a takedown rather than add research value, since every constant derived from it is published above. It can be added on explicit confirmation. Nothing else was withheld.</p>
+<h2>Open questions</h2>
+<p>1. Is any kernel entry primitive reachable from the WebProcess on 14.04? Every enumerated entry so far is gated, stubbed, or structurally safe. 2. Can the ptrace-style user-length copyout candidate be reached, and is its length clamped to the buffer? 3. Any candidate must be settled on hardware under a controlled test; a crash is not proof.</p></article>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div>
+<div class="wrap report" id="report">
+  <button id="report-open" class="btn small" type="button" aria-expanded="false">Report a problem</button>
+  <form id="report-form" hidden>
+    <label>Category
+      <select id="report-cat">
+        <option>broken documentation link</option>
+        <option>incorrect or outdated information</option>
+        <option>display / mobile layout</option>
+        <option>search problem</option>
+        <option>missing content</option>
+        <option>general suggestion</option>
+      </select>
+    </label>
+    <label>Page <input id="report-page" readonly></label>
+    <label>Description <textarea id="report-desc" rows="3" placeholder="Optional details..."></textarea></label>
+    <p id="report-detected" class="muted" hidden></p>
+    <div class="report-actions">
+      <a id="report-send" class="btn primary" href="#" target="_blank" rel="noopener">Open GitHub issue</a>
+      <span class="muted" id="report-preview"></span>
+    </div>
+  </form>
+</div>
+</footer>
+<script src="../assets/report.js"></script>
+<script src="../assets/monitor.js"></script>
+</body>
+</html>

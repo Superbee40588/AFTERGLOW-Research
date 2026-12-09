@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0c">
+<meta name="description" content="AFTERGLOW Research - independent console security research, firmware analysis and reproducible technical documentation.">
+<title>December 2026 session findings - AFTERGLOW Research</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="../index.html"><span class="mark">A</span>AFTERGLOW <span class="grn">RESEARCH</span></a>
+  <nav class="links"><a href="../index.html">Home</a><a href="../research.html">Research</a><a href="../dashboard.html">Dashboard</a><a href="../docs.html" class="on">Documents</a><a href="../webkit.html">WebKit</a><a href="../changelog.html">Changelog</a><a href="../about.html">About</a><a href="../lab.html">Lab</a><a class="gh" href="https://github.com/Superbee40588/AFTERGLOW-Research">GitHub &#8599;</a></nav>
+</div></header>
+<main class="wrap">
+<article class="doc"><div class="crumb"><a href="../docs.html">Documents</a> / December 2026 session findings</div><div class="docmeta"><span class="pill dim">Documented</span> <span class="date">2026-12-09</span> <span>Firmware 14.04 investigation</span></div><h1>December 2026 session findings</h1>
+<h2>Evidence separation</h2>
+<p>Two kinds of evidence are kept strictly separate throughout:</p>
+<ul>
+<li><strong>Console measurements</strong> — read-only probes run on the 14.04 console in the</li>
+</ul>
+<p>User's Guide WebProcess.</p>
+<ul>
+<li><strong>Static findings</strong> — instruction-level analysis of the verified 14.04 kernel</li>
+</ul>
+<p>image. These are not runtime confirmations.</p>
+<p>No console or personal identifiers are published. Kernel addresses, symbol offsets, patch tables, syscall numbers, payloads, and exploit-chain source are not published; see the <a href="05-publication-policy.html">publication policy</a>.</p>
+<h2>Console measurements (all negative)</h2>
+<ul>
+<li>The WebKit userland read/write primitive was reproduced in the User's Guide</li>
+</ul>
+<p>WebProcess: the primitive resolved and process bases were computed.</p>
+<ul>
+<li><strong>Region-mapping probe.</strong> A region-create ioctl returned success and reported a</li>
+</ul>
+<p>slot offset and size. Mapping that slot both immediately after create and again after the two follow-up ioctls returned EACCES in every case. No mapping, no driver-page read, no kernel pointer. The two follow-up ioctls are therefore <em>not</em> the cause; the registration is not what the mapping path reads. This closes the device mapping route empirically.</p>
+<ul>
+<li><strong>Authenticated-info syscall probe.</strong> The stub was resolvable from this</li>
+</ul>
+<p>process. All eight calls (five input variants plus three repeats with stack grooming) returned the same service-state error. The fixed-size output buffer remained 100% untouched and zero canonical kernel pointers were found. The conditional-uninitialised-copyout path was never reached.</p>
+<ul>
+<li><strong>Earlier full kernel-stage attempt</strong> (browser process) aborted at the leak</li>
+</ul>
+<p>stage: no kernel write, no patch, no payload, console healthy, no reboot.</p>
+<ul>
+<li>Physical-memory, block-pool, JIT-shared-memory, memory-protection, sysctl,</li>
+</ul>
+<p>dynamic-library and socket-option surfaces remain negative from this sandbox.</p>
+<h2>Static census of the verified 14.04 kernel image</h2>
+<p>Aggregate counts and classifications only:</p>
+<ul>
+<li>680 syscall handlers resolved from the system call table.</li>
+<li>19,949 function prologues enumerated in the text segment.</li>
+<li>1,053 copyin/copyout call sites; 104 character-device operation tables;</li>
+</ul>
+<p>11 memset/bzero-family functions identified.</p>
+<ul>
+<li>A new audit class was applied: <strong>buffer initialisation before copyout</strong>,</li>
+</ul>
+<p>distinct from the earlier bounds-only copy-safety audit. A frame can be bounds-safe and still copy uninitialised stack residue. 568 raw candidates were reduced to 424 after a memset-coverage filter. The large majority are detector false positives (small fixed-size copyouts whose sources are explicitly stored). The remainder is a work queue, <strong>not</strong> a list of bugs.</p>
+<h2>Leads closed and unverified candidates</h2>
+<ul>
+<li><strong>Closed</strong> — an unchecked scale-8 index into a kernel array. Its single caller</li>
+</ul>
+<p>walks a kernel-internal linked list; the index is a field of an internal node, not user-controlled. Not a reachable arbitrary read/write primitive.</p>
+<ul>
+<li><strong>Closed</strong> — a credential-gated information syscall. Both copyouts sit behind</li>
+</ul>
+<p>a privilege predicate that returns EPERM in this context.</p>
+<ul>
+<li><strong>Confirmed (static)</strong> — the ENOENT service error observed at runtime is a</li>
+</ul>
+<p>literal return inside the service dispatch, i.e. a service/credential-state gate, not a consequence of the probe's input.</p>
+<ul>
+<li><strong>UNVERIFIED STATIC</strong> — a ptrace-style syscall appears to copy out a kernel</li>
+</ul>
+<p>stack buffer with a user-controlled length and no proven clamp. It is credential-gated and has not been probed at runtime. No leak or kernel read/write is claimed.</p>
+<ul>
+<li><strong>UNVERIFIED STATIC</strong> — a fill helper for the authenticated-info syscall</li>
+</ul>
+<p>conditionally leaves bytes uninitialised before copyout. The runtime probe never reached that path.</p>
+<h2>Firmware attribution method</h2>
+<p>A signature-pair test was built using two verified kernel images (14.02 and 14.04). For each changed entry of an offset table, a short code signature at the old image's location was searched for in the other image. The 14.02 to 14.04 layout shift is tight and systematic (median minus 64 bytes across about 40 samples). A genuine 14.04 port of that table would therefore differ by tens of bytes; the reviewed "updated" table differs by hundreds to thousands of bytes and is not a 14.02 to 14.04 re-port. The method is published; the offsets are not. This also yields a kernel-base validator: a future candidate base can be checked against the expected prologues and patch sites.</p>
+<h2>Third-party material handling</h2>
+<p>Three third-party binary artifacts were received and reviewed <strong>statically only</strong>. They were classified as post-exploitation payload components (a container blob, an embedded kernel payload, and a byte-identical duplicate). They contain no kernel exploit: the kernel base is supplied to them by an exploit stage, so they are <strong>consumers</strong> of a primitive, not producers. Their interface contract sharpens the specification of what an exploit must deliver (a resolved kernel base, arbitrary kernel read/write, and a handoff structure), but does not identify any vulnerable kernel code. They were kept local, never executed, never published, and no third-party content is copied here. Per the publication policy, third-party material is credited, not copied.</p>
+<h2>Status</h2>
+<ul>
+<li>No kernel base, no kernel read/write, no root, no jailbreak is confirmed.</li>
+<li>Every runtime-probed surface remains negative; the kernel-entry blocker is</li>
+</ul>
+<p>unchanged. The verdict in <a href="04-status-and-open-questions.html">status and open questions</a> is unchanged.</p>
+<ul>
+<li>A full kernel-stage attempt in a higher-privilege process is prepared but has</li>
+</ul>
+<p>not been executed; no result is claimed. A crash or panic would be a symptom, never proof of a vulnerability.</p>
+<h2>Open questions</h2>
+<p>1. Is there any kernel entry primitive reachable from the WebProcess on 14.04? Every enumerated entry so far is gated, stubbed, or structurally safe. 2. Can the user-length copyout candidate be reached at all, and is its length clamped to the buffer? 3. Any candidate must be settled on hardware under a controlled test.</p>
+<h2>Next steps</h2>
+<ul>
+<li>Continue static audits of remaining reachable syscall surfaces.</li>
+<li>Treat the aggregate counts and classifications as a work queue; confirm or</li>
+</ul>
+<p>discard each candidate individually.</p></article>
+</main>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div></footer>
+<footer><div class="wrap foot">
+  <span>&copy; 2026 AFTERGLOW Research</span>
+  <span>Careful, reproducible technical research &middot; <a href="https://github.com/Superbee40588">GitHub profile</a></span>
+</div>
+<div class="wrap report" id="report">
+  <button id="report-open" class="btn small" type="button" aria-expanded="false">Report a problem</button>
+  <form id="report-form" hidden>
+    <label>Category
+      <select id="report-cat">
+        <option>broken documentation link</option>
+        <option>incorrect or outdated information</option>
+        <option>display / mobile layout</option>
+        <option>search problem</option>
+        <option>missing content</option>
+        <option>general suggestion</option>
+      </select>
+    </label>
+    <label>Page <input id="report-page" readonly></label>
+    <label>Description <textarea id="report-desc" rows="3" placeholder="Optional details..."></textarea></label>
+    <p id="report-detected" class="muted" hidden></p>
+    <div class="report-actions">
+      <a id="report-send" class="btn primary" href="#" target="_blank" rel="noopener">Open GitHub issue</a>
+      <span class="muted" id="report-preview"></span>
+    </div>
+  </form>
+</div>
+</footer>
+<script src="../assets/report.js"></script>
+<script src="../assets/monitor.js"></script>
+</body>
+</html>
